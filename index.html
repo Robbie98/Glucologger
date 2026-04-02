@@ -1,0 +1,2059 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0a1628">
+<title>GlucoLog</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-title" content="GlucoLog">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a1628;
+  --bg2: #111e35;
+  --bg3: #172340;
+  --surface: #1a2840;
+  --surface2: #1f3050;
+  --border: rgba(255,255,255,0.08);
+  --border2: rgba(255,255,255,0.14);
+  --teal: #00d4aa;
+  --teal2: #00b891;
+  --teal-dim: rgba(0,212,170,0.12);
+  --teal-dim2: rgba(0,212,170,0.2);
+  --amber: #f5a623;
+  --amber-dim: rgba(245,166,35,0.12);
+  --red: #ff5c5c;
+  --red-dim: rgba(255,92,92,0.12);
+  --blue: #4da6ff;
+  --blue-dim: rgba(77,166,255,0.12);
+  --text: #e8f0fe;
+  --text2: #8fa3c4;
+  --text3: #56708f;
+  --mono: 'DM Mono', monospace;
+  --sans: 'DM Sans', sans-serif;
+  --r: 14px;
+  --r-sm: 8px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:15px}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+
+/* ── Layout ── */
+#app{display:flex;flex-direction:column;height:100%;max-width:430px;margin:0 auto;position:relative}
+.screen{display:none;flex:1;overflow-y:auto;overflow-x:hidden;padding-bottom:80px}
+.screen.active{display:block}
+
+/* ── Nav bar ── */
+#nav{position:absolute;bottom:0;left:0;right:0;display:flex;background:var(--bg2);border-top:1px solid var(--border);padding:8px 0 max(8px,env(safe-area-inset-bottom));z-index:100}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;padding:4px 0;opacity:0.45;transition:opacity 0.2s}
+.nav-btn.active{opacity:1}
+.nav-btn svg{width:22px;height:22px;stroke:var(--teal);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nav-btn span{font-size:10px;font-weight:500;color:var(--teal);letter-spacing:0.03em}
+.nav-btn:not(.active) svg{stroke:var(--text3)}
+.nav-btn:not(.active) span{color:var(--text3)}
+
+/* ── Header ── */
+.page-header{padding:20px 20px 0;display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px}
+.page-title{font-size:26px;font-weight:600;color:var(--text);letter-spacing:-0.5px}
+.page-subtitle{font-size:13px;color:var(--text3);margin-top:2px}
+.header-action{background:var(--surface);border:1px solid var(--border2);border-radius:20px;padding:7px 14px;font-size:12px;font-weight:500;color:var(--teal);cursor:pointer}
+
+/* ── Cards ── */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px;margin:0 16px 12px}
+.card-sm{padding:12px 14px}
+.card-title{font-size:12px;font-weight:500;color:var(--text3);text-transform:uppercase;letter-spacing:0.07em;margin-bottom:10px}
+
+/* ── Stat grid ── */
+.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:14px 16px}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-sm);padding:12px}
+.stat-label{font-size:10px;font-weight:500;color:var(--text3);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:5px}
+.stat-val{font-size:22px;font-weight:600;color:var(--text);letter-spacing:-0.5px;font-family:var(--mono)}
+.stat-unit{font-size:10px;color:var(--text3);margin-top:1px}
+.stat.ok .stat-val{color:var(--teal)}
+.stat.warn .stat-val{color:var(--amber)}
+.stat.danger .stat-val{color:var(--red)}
+
+/* ── Section label ── */
+.section-lbl{font-size:11px;font-weight:500;color:var(--text3);text-transform:uppercase;letter-spacing:0.07em;padding:8px 20px 6px}
+
+/* ── Entry rows ── */
+.entry{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--border)}
+.entry:last-child{border-bottom:none}
+.entry-left .entry-name{font-size:14px;font-weight:500;color:var(--text)}
+.entry-left .entry-meta{font-size:12px;color:var(--text3);margin-top:2px}
+.entry-right{text-align:right;flex-shrink:0}
+.entry-right .entry-val{font-size:16px;font-weight:600;color:var(--text);font-family:var(--mono)}
+.entry-right .entry-time{font-size:11px;color:var(--text3);margin-top:2px}
+
+/* ── Badges ── */
+.badge{display:inline-block;font-size:11px;font-weight:500;padding:3px 9px;border-radius:20px}
+.badge-teal{background:var(--teal-dim2);color:var(--teal)}
+.badge-amber{background:var(--amber-dim);color:var(--amber)}
+.badge-red{background:var(--red-dim);color:var(--red)}
+.badge-blue{background:var(--blue-dim);color:var(--blue)}
+
+/* ── Buttons ── */
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;padding:13px 20px;border-radius:var(--r-sm);font-size:14px;font-weight:600;cursor:pointer;border:none;transition:opacity 0.15s,transform 0.1s;font-family:var(--sans)}
+.btn:active{opacity:0.8;transform:scale(0.98)}
+.btn-primary{background:var(--teal);color:#0a1628;width:100%;margin-top:6px}
+.btn-ghost{background:var(--surface2);color:var(--text);border:1px solid var(--border2);width:100%;margin-top:8px}
+.btn-sm{padding:8px 14px;font-size:12px;width:auto}
+.btn-icon{width:40px;height:40px;padding:0;border-radius:50%;background:var(--teal-dim2);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.btn-icon svg{width:18px;height:18px;stroke:var(--teal);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ── FAB ── */
+#fab{position:absolute;bottom:88px;right:20px;width:56px;height:56px;border-radius:50%;background:var(--teal);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:99;box-shadow:0 4px 20px rgba(0,212,170,0.35);transition:transform 0.2s}
+#fab:active{transform:scale(0.93)}
+#fab svg{width:24px;height:24px;stroke:#0a1628;fill:none;stroke-width:2.5;stroke-linecap:round}
+
+/* ── Forms ── */
+.form-group{margin-bottom:14px}
+.form-label{display:block;font-size:12px;font-weight:500;color:var(--text2);margin-bottom:6px;letter-spacing:0.02em}
+input[type=text],input[type=number],input[type=date],input[type=time],select,textarea{width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--r-sm);padding:11px 13px;font-size:14px;color:var(--text);font-family:var(--sans);outline:none;transition:border-color 0.2s}
+input:focus,select:focus,textarea:focus{border-color:var(--teal)}
+select option{background:var(--bg3)}
+textarea{height:64px;resize:vertical}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.form-row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+
+/* ── IOB bar ── */
+.iob-wrap{padding:0 16px 4px}
+.iob-track{height:5px;background:var(--surface2);border-radius:3px;overflow:hidden;margin:6px 0 4px}
+.iob-fill{height:100%;background:var(--teal);border-radius:3px;transition:width 0.5s}
+.iob-meta{display:flex;justify-content:space-between;font-size:11px;color:var(--text3)}
+
+/* ── Calc preview ── */
+.calc-preview{background:var(--teal-dim);border:1px solid rgba(0,212,170,0.3);border-radius:var(--r-sm);padding:12px 14px;margin-bottom:14px}
+.calc-dose{font-size:32px;font-weight:600;color:var(--teal);font-family:var(--mono);letter-spacing:-1px}
+.calc-breakdown{font-size:12px;color:var(--teal2);margin-top:2px}
+
+/* ── Sheet / modal ── */
+.sheet-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:200;align-items:flex-end;justify-content:center}
+.sheet-bg.open{display:flex}
+.sheet{background:var(--bg2);border-radius:20px 20px 0 0;padding:20px 20px max(20px,env(safe-area-inset-bottom));width:100%;max-width:430px;max-height:90vh;overflow-y:auto}
+.sheet-handle{width:36px;height:4px;background:var(--border2);border-radius:2px;margin:0 auto 18px}
+.sheet-title{font-size:17px;font-weight:600;margin-bottom:18px;color:var(--text)}
+
+/* ── Type chips ── */
+.type-chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:16px}
+.chip{padding:7px 14px;border-radius:20px;font-size:13px;font-weight:500;cursor:pointer;border:1px solid var(--border2);color:var(--text2);background:var(--surface);transition:all 0.15s}
+.chip.on{background:var(--teal-dim2);border-color:var(--teal);color:var(--teal)}
+
+/* ── Toggle ── */
+.toggle-row{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--border)}
+.toggle-row:last-child{border-bottom:none}
+.toggle-label{font-size:14px;font-weight:500;color:var(--text)}
+.toggle-desc{font-size:12px;color:var(--text3);margin-top:2px}
+.toggle{position:relative;width:46px;height:26px;flex-shrink:0}
+.toggle input{opacity:0;width:0;height:0;position:absolute}
+.toggle-track{position:absolute;inset:0;background:var(--surface2);border-radius:13px;cursor:pointer;transition:background 0.2s;border:1px solid var(--border2)}
+.toggle input:checked+.toggle-track{background:var(--teal);border-color:var(--teal)}
+.toggle-thumb{position:absolute;height:20px;width:20px;left:3px;bottom:3px;background:white;border-radius:50%;transition:transform 0.2s;pointer-events:none}
+.toggle input:checked~.toggle-thumb{transform:translateX(20px)}
+
+/* ── Stepper ── */
+.stepper{display:flex;align-items:center;gap:0}
+.step-btn{width:34px;height:34px;background:var(--surface2);border:1px solid var(--border2);font-size:20px;color:var(--text);cursor:pointer;display:flex;align-items:center;justify-content:center;font-weight:300}
+.step-btn:first-child{border-radius:var(--r-sm) 0 0 var(--r-sm)}
+.step-btn:last-child{border-radius:0 var(--r-sm) var(--r-sm) 0}
+.step-val{min-width:56px;text-align:center;font-size:15px;font-weight:600;color:var(--text);padding:0 4px;font-family:var(--mono);background:var(--bg3);border-top:1px solid var(--border2);border-bottom:1px solid var(--border2);height:34px;line-height:34px}
+.step-unit{font-size:12px;color:var(--text3);margin-left:8px}
+
+/* ── Charts ── */
+.chart-wrap{padding:0 4px;position:relative}
+.bar-row{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.bar-lbl{font-size:11px;color:var(--text3);width:64px;text-align:right;flex-shrink:0}
+.bar-track{flex:1;height:16px;background:var(--surface2);border-radius:4px;overflow:hidden}
+.bar-fill{height:100%;border-radius:4px;transition:width 0.7s ease}
+.bar-val{font-size:11px;font-weight:500;color:var(--text);min-width:30px;font-family:var(--mono)}
+
+/* ── Upload zone ── */
+.upload-zone{border:1.5px dashed var(--border2);border-radius:var(--r);padding:28px 16px;text-align:center;cursor:pointer;background:var(--surface);transition:all 0.2s;margin-bottom:12px}
+.upload-zone:hover,.upload-zone:active{border-color:var(--teal);background:var(--teal-dim)}
+.upload-icon{font-size:36px;margin-bottom:8px}
+.upload-title{font-size:14px;font-weight:500;color:var(--text);margin-bottom:3px}
+.upload-sub{font-size:12px;color:var(--text3)}
+
+/* ── Spinner ── */
+.spinner-wrap{padding:24px;text-align:center;display:none}
+.spinner{width:30px;height:30px;border:2.5px solid var(--border2);border-top-color:var(--teal);border-radius:50%;animation:spin 0.75s linear infinite;margin:0 auto 10px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spinner-msg{font-size:13px;color:var(--text3)}
+
+/* ── AI result ── */
+.ai-result{display:none;background:var(--teal-dim);border:1px solid rgba(0,212,170,0.25);border-radius:var(--r);padding:14px;margin-bottom:12px}
+.ai-result-title{font-size:11px;font-weight:500;color:var(--teal2);text-transform:uppercase;letter-spacing:0.07em;margin-bottom:10px}
+.nutr-chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.nutr-chip{background:rgba(0,212,170,0.15);border-radius:var(--r-sm);padding:8px 10px;text-align:center;flex:1;min-width:72px}
+.nutr-chip-val{font-size:18px;font-weight:600;color:var(--teal);font-family:var(--mono)}
+.nutr-chip-label{font-size:10px;color:var(--teal2);margin-top:2px}
+.food-tags{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}
+.food-tag{background:rgba(0,212,170,0.1);border:1px solid rgba(0,212,170,0.2);border-radius:20px;padding:4px 10px;font-size:12px;color:var(--teal)}
+
+/* ── Barcode scanner ── */
+.scan-frame{width:100%;height:140px;background:var(--bg3);border-radius:var(--r);border:1px solid var(--border2);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;margin-bottom:10px}
+.scan-line{position:absolute;left:8%;right:8%;height:2px;background:var(--teal);opacity:0.7;animation:scanline 1.8s ease-in-out infinite}
+@keyframes scanline{0%{top:15%}50%{top:85%}100%{top:15%}}
+.scan-corner{position:absolute;width:20px;height:20px;border-color:var(--teal);border-style:solid;border-width:0}
+.sc-tl{top:14px;left:14px;border-top-width:2.5px;border-left-width:2.5px}
+.sc-tr{top:14px;right:14px;border-top-width:2.5px;border-right-width:2.5px}
+.sc-bl{bottom:14px;left:14px;border-bottom-width:2.5px;border-left-width:2.5px}
+.sc-br{bottom:14px;right:14px;border-bottom-width:2.5px;border-right-width:2.5px}
+.scan-text{font-size:12px;color:var(--text3);z-index:1}
+
+/* ── Nutr table ── */
+.nutr-table{width:100%;border-collapse:collapse;font-size:13px}
+.nutr-table th{font-size:11px;font-weight:500;color:var(--text3);text-align:right;padding:6px 8px;border-bottom:1px solid var(--border)}
+.nutr-table th:first-child{text-align:left}
+.nutr-table td{padding:8px 8px;border-bottom:1px solid var(--border);color:var(--text);text-align:right}
+.nutr-table td:first-child{text-align:left;color:var(--text2)}
+.nutr-table tr:last-child td{border-bottom:none}
+.nutr-table tr.hl td{color:var(--teal);font-weight:600}
+
+/* ── Product card ── */
+.product-header{display:flex;gap:12px;align-items:center;margin-bottom:14px}
+.product-icon{width:48px;height:48px;border-radius:var(--r-sm);background:var(--surface2);border:1px solid var(--border2);display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0}
+
+/* ── Trend chart ── */
+.trend-svg{width:100%;overflow:visible}
+.trend-line{fill:none;stroke:var(--teal);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.trend-area{fill:url(#tealGrad);opacity:0.15}
+.grid-line{stroke:var(--border);stroke-width:0.5}
+.axis-label{font-size:10px;fill:var(--text3);font-family:'DM Sans',sans-serif}
+.data-dot{fill:var(--teal);cursor:pointer}
+.data-dot.high{fill:var(--amber)}
+.data-dot.low{fill:var(--red)}
+
+/* ── Range band ── */
+.tir-row{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:8px 0 4px}
+.tir-seg{height:100%;transition:flex 0.5s}
+
+/* ── Settings slider ── */
+.slider-row{padding:12px 0}
+.slider-header{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.slider-label{font-size:14px;font-weight:500;color:var(--text)}
+.slider-val{font-size:16px;font-weight:600;color:var(--teal);font-family:var(--mono)}
+input[type=range]{width:100%;-webkit-appearance:none;height:4px;border-radius:2px;background:var(--surface2);outline:none;padding:0;border:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:var(--teal);cursor:pointer;border:3px solid var(--bg2)}
+.slider-ends{display:flex;justify-content:space-between;font-size:10px;color:var(--text3);margin-top:3px}
+
+/* ── Profile chips ── */
+.profile-bar{display:flex;gap:8px;padding:4px 16px 14px;overflow-x:auto;scrollbar-width:none}
+.profile-bar::-webkit-scrollbar{display:none}
+.profile-chip{display:flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--border2);border-radius:20px;padding:7px 14px;font-size:13px;font-weight:500;color:var(--text2);cursor:pointer;white-space:nowrap;flex-shrink:0;transition:all 0.15s}
+.profile-chip.active{background:var(--teal-dim2);border-color:var(--teal);color:var(--teal)}
+.profile-dot{width:7px;height:7px;border-radius:50%;background:var(--text3);flex-shrink:0}
+.profile-chip.active .profile-dot{background:var(--teal)}
+
+/* ── Recommendation box ── */
+.rec-box{background:var(--surface2);border-radius:var(--r);padding:14px;margin-bottom:12px}
+.rec-compare{display:flex;align-items:center;gap:0;margin:12px 0}
+.rec-side{flex:1;padding:12px;text-align:center;border-radius:var(--r-sm)}
+.rec-side-current{background:var(--surface);border:1px solid var(--border2)}
+.rec-side-new{background:var(--teal-dim2);border:1px solid rgba(0,212,170,0.3)}
+.rec-arrow{padding:0 10px;font-size:20px;color:var(--text3)}
+.rec-num{font-size:26px;font-weight:700;font-family:var(--mono);letter-spacing:-1px}
+.rec-num-current{color:var(--text)}
+.rec-num-new{color:var(--teal)}
+.rec-sub{font-size:11px;color:var(--text3);margin-top:2px}
+.conf-bar{height:5px;background:var(--surface2);border-radius:3px;overflow:hidden;margin:8px 0 4px}
+.conf-fill{height:100%;background:var(--teal);border-radius:3px}
+.conf-meta{display:flex;justify-content:space-between;font-size:11px;color:var(--text3)}
+
+/* ── Export options ── */
+.export-opt{display:flex;align-items:center;gap:14px;padding:14px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);margin-bottom:10px;cursor:pointer;transition:border-color 0.15s}
+.export-opt:hover{border-color:var(--border2)}
+.export-icon-box{width:40px;height:40px;border-radius:var(--r-sm);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+.export-opt-title{font-size:14px;font-weight:500;color:var(--text)}
+.export-opt-sub{font-size:12px;color:var(--text3);margin-top:1px}
+
+/* ── Toast ── */
+#toast{position:fixed;bottom:96px;left:50%;transform:translateX(-50%);background:#1a3a2a;border:1px solid rgba(0,212,170,0.4);color:var(--teal);padding:10px 20px;border-radius:20px;font-size:13px;font-weight:500;z-index:999;display:none;white-space:nowrap}
+#toast.show{display:block;animation:fadeInOut 2.5s forwards}
+@keyframes fadeInOut{0%{opacity:0;transform:translateX(-50%) translateY(6px)}15%{opacity:1;transform:translateX(-50%) translateY(0)}80%{opacity:1}100%{opacity:0}}
+
+/* ── Disclaimer ── */
+.disclaimer{font-size:11px;color:var(--text3);padding:10px 12px;background:var(--surface);border-radius:var(--r-sm);border-left:2px solid var(--border2);line-height:1.5}
+
+/* ── Pill toggle ── */
+.pill-toggle{display:flex;background:var(--surface);border-radius:var(--r-sm);padding:3px;margin-bottom:14px;border:1px solid var(--border)}
+.pill-opt{flex:1;text-align:center;padding:8px;font-size:12px;font-weight:500;color:var(--text3);border-radius:6px;cursor:pointer;transition:all 0.15s}
+.pill-opt.active{background:var(--teal-dim2);color:var(--teal)}
+
+/* ── Delete entry button ── */
+.delete-entry-btn{width:26px;height:26px;border-radius:50%;background:var(--red-dim);border:1px solid rgba(255,92,92,0.25);color:var(--red);font-size:11px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;opacity:0.6;transition:opacity 0.15s}
+.delete-entry-btn:hover,.delete-entry-btn:active{opacity:1}
+
+/* ── Pump mode badge ── */
+.pump-badge{display:inline-flex;align-items:center;gap:5px;background:var(--teal-dim2);border:1px solid rgba(0,212,170,0.3);border-radius:20px;padding:3px 10px;font-size:11px;font-weight:500;color:var(--teal)}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ═══════════════════════════════════════════
+       SCREEN 1: DASHBOARD / LOG
+  ═══════════════════════════════════════════ -->
+  <div class="screen active" id="screen-log">
+    <div class="page-header">
+      <div>
+        <div class="page-title">GlucoLog</div>
+        <div class="page-subtitle" id="today-date-lbl"></div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <div class="header-action" onclick="openSheet('sheet-log')">+ Log entry</div>
+        <div class="header-action" onclick="openSheet('sheet-hypo')" style="background:var(--red-dim);border-color:rgba(255,92,92,0.3);color:var(--red)">⚡ Hypo/Hyper</div>
+      </div>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat ok" id="stat-bgl">
+        <div class="stat-label">Last BGL</div>
+        <div class="stat-val" id="stat-bgl-val">—</div>
+        <div class="stat-unit">mmol/L</div>
+      </div>
+      <div class="stat" id="stat-insulin">
+        <div class="stat-label">Insulin today</div>
+        <div class="stat-val" id="stat-insulin-val">0</div>
+        <div class="stat-unit">units</div>
+      </div>
+      <div class="stat" id="stat-carbs">
+        <div class="stat-label">Carbs today</div>
+        <div class="stat-val" id="stat-carbs-val">0</div>
+        <div class="stat-unit">grams</div>
+      </div>
+    </div>
+
+    <!-- IOB card -->
+    <div class="card card-sm">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px">
+        <span class="card-title" style="margin:0">Active insulin on board</span>
+        <span style="font-size:18px;font-weight:700;color:var(--teal);font-family:var(--mono)" id="iob-val">0.0u</span>
+      </div>
+      <div class="iob-track"><div class="iob-fill" id="iob-fill" style="width:0%"></div></div>
+      <div class="iob-meta"><span id="iob-time-lbl">No active insulin</span><span id="iob-mode-lbl">DIA: 4h NovoRapid</span></div>
+    </div>
+
+    <div class="section-lbl">Today's entries</div>
+    <div class="card" style="padding:0" id="log-list">
+      <div id="log-empty-state" style="padding:32px 20px;text-align:center">
+        <div style="font-size:28px;margin-bottom:8px">💉</div>
+        <div style="font-size:14px;font-weight:500;color:var(--text2);margin-bottom:4px">No entries yet today</div>
+        <div style="font-size:12px;color:var(--text3)">Tap + Log entry to record your first bolus</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       SCREEN 2: AI FOOD / BARCODE
+  ═══════════════════════════════════════════ -->
+  <div class="screen" id="screen-ai">
+    <div class="page-header">
+      <div><div class="page-title">Food scan</div><div class="page-subtitle">AI photo detection &amp; barcode lookup</div></div>
+    </div>
+
+    <div style="padding:0 16px 12px">
+      <div class="pill-toggle">
+        <div class="pill-opt active" onclick="setFoodTab('photo',this)">AI photo</div>
+        <div class="pill-opt" onclick="setFoodTab('barcode',this)">Barcode</div>
+        <div class="pill-opt" onclick="setFoodTab('search',this)">Search</div>
+      </div>
+
+      <!-- Photo tab -->
+      <div id="food-photo">
+        <div class="upload-zone" onclick="document.getElementById('photo-input').click()">
+          <div class="upload-icon">📷</div>
+          <div class="upload-title">Take or upload food photo</div>
+          <div class="upload-sub">AI identifies foods &amp; estimates carbs</div>
+          <input type="file" id="photo-input" accept="image/*" capture="environment" style="display:none" onchange="handlePhoto(this)">
+        </div>
+        <div class="spinner-wrap" id="photo-spinner">
+          <div class="spinner"></div>
+          <div class="spinner-msg" id="photo-spinner-msg">Analysing your food...</div>
+        </div>
+        <div class="ai-result" id="ai-result">
+          <div class="ai-result-title">Detected</div>
+          <div class="food-tags" id="ai-food-tags"></div>
+          <div class="nutr-chips" id="ai-nutr-chips"></div>
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+            <span style="font-size:12px;color:var(--text3)">Serve multiplier:</span>
+            <input type="number" id="serve-mult" value="1" min="0.1" max="5" step="0.1" style="width:70px" oninput="adjustServe(this.value)">
+            <span style="font-size:12px;color:var(--text3)">× serve</span>
+          </div>
+          <div style="font-size:11px;color:var(--teal2)" id="ai-notes"></div>
+          <button class="btn btn-primary" onclick="useAIInBolus()">Use in bolus calc</button>
+          <button class="btn btn-ghost" onclick="toggleEdit()">Edit values</button>
+        </div>
+        <div id="ai-edit" style="display:none">
+          <div class="card" style="margin:0 0 12px">
+            <div class="card-title">Edit detected values</div>
+            <div class="form-row" style="margin-bottom:10px">
+              <div class="form-group" style="margin:0"><label class="form-label">Food name</label><input type="text" id="edit-name"></div>
+              <div class="form-group" style="margin:0"><label class="form-label">Serve (g)</label><input type="number" id="edit-serve"></div>
+            </div>
+            <div class="form-row-3">
+              <div class="form-group" style="margin:0"><label class="form-label">Carbs (g)</label><input type="number" id="edit-carbs"></div>
+              <div class="form-group" style="margin:0"><label class="form-label">Protein (g)</label><input type="number" id="edit-prot"></div>
+              <div class="form-group" style="margin:0"><label class="form-label">Fat (g)</label><input type="number" id="edit-fat"></div>
+            </div>
+            <button class="btn btn-primary" style="margin-top:10px" onclick="saveEdit()">Save</button>
+          </div>
+        </div>
+        <div class="disclaimer">AI estimates are a guide only. Always verify carbs for dosing decisions. Use clear, well-lit photos.</div>
+      </div>
+
+      <!-- Barcode tab -->
+      <div id="food-barcode" style="display:none">
+        <div class="scan-frame">
+          <div class="scan-line"></div>
+          <div class="scan-corner sc-tl"></div><div class="scan-corner sc-tr"></div>
+          <div class="scan-corner sc-bl"></div><div class="scan-corner sc-br"></div>
+          <span class="scan-text">Camera viewfinder (on device)</span>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Enter barcode manually</label>
+          <div style="display:flex;gap:8px">
+            <input type="text" id="barcode-input" placeholder="Try: 9300605001066" style="flex:1">
+            <button class="btn btn-primary btn-sm" onclick="lookupBarcode()">Look up</button>
+          </div>
+        </div>
+        <div class="spinner-wrap" id="barcode-spinner"><div class="spinner"></div><div class="spinner-msg">Looking up product...</div></div>
+        <div id="product-result" style="display:none">
+          <div class="card" style="margin:0 0 10px">
+            <div class="product-header">
+              <div class="product-icon" id="prod-icon">🥣</div>
+              <div><div style="font-size:14px;font-weight:600;color:var(--text)" id="prod-name">—</div><div style="font-size:12px;color:var(--text3)" id="prod-brand">—</div><div style="font-size:12px;color:var(--text3)" id="prod-size">—</div></div>
+            </div>
+            <table class="nutr-table"><thead><tr><th>Nutrient</th><th>Per serve</th><th>Per 100g</th></tr></thead><tbody id="prod-body"></tbody></table>
+            <button class="btn btn-primary" onclick="useProdInBolus()">Use in bolus calc</button>
+          </div>
+          <div class="disclaimer">Data from Open Food Facts AU/NZ. Check physical label for accuracy.</div>
+        </div>
+      </div>
+
+      <!-- Search tab -->
+      <div id="food-search" style="display:none">
+        <div class="form-group"><input type="text" id="food-search-input" placeholder="Search food database..." oninput="filterFoods(this.value)"></div>
+        <div id="food-search-results"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       SCREEN 3: TRENDS / GRAPHS
+  ═══════════════════════════════════════════ -->
+  <div class="screen" id="screen-trends">
+    <div class="page-header">
+      <div><div class="page-title">Trends</div><div class="page-subtitle" id="trend-range-lbl">Last 7 days</div></div>
+      <div style="display:flex;gap:8px">
+        <div class="header-action" onclick="setTrendRange(7)" id="tr-7">7d</div>
+        <div class="header-action" onclick="setTrendRange(14)" id="tr-14" style="opacity:0.5">14d</div>
+        <div class="header-action" onclick="setTrendRange(30)" id="tr-30" style="opacity:0.5">30d</div>
+      </div>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat ok"><div class="stat-label">Avg BGL</div><div class="stat-val" id="avg-bgl">7.1</div><div class="stat-unit">mmol/L</div></div>
+      <div class="stat"><div class="stat-label">Time in range</div><div class="stat-val" id="tir-pct">71%</div><div class="stat-unit">3.9–10 mmol/L</div></div>
+      <div class="stat"><div class="stat-label">Est. HbA1c</div><div class="stat-val" id="hba1c-est">6.8</div><div class="stat-unit">% (est.)</div></div>
+    </div>
+
+    <!-- TIR bar -->
+    <div class="card card-sm">
+      <div class="card-title">Time in range breakdown</div>
+      <div class="tir-row" id="tir-row"></div>
+      <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px" id="tir-legend"></div>
+    </div>
+
+    <!-- BGL chart -->
+    <div class="card" style="padding:12px 8px">
+      <div class="card-title" style="padding:0 8px">BGL readings</div>
+      <div class="chart-wrap">
+        <svg class="trend-svg" id="trend-svg" viewBox="0 0 380 160" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="tealGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#00d4aa" stop-opacity="0.4"/>
+              <stop offset="100%" stop-color="#00d4aa" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <!-- target range band -->
+          <rect id="range-band" x="0" y="0" width="380" height="160" fill="rgba(0,212,170,0.04)"/>
+          <line id="target-line" x1="0" y1="80" x2="380" y2="80" stroke="rgba(0,212,170,0.3)" stroke-width="1" stroke-dasharray="4,4"/>
+          <!-- grid lines -->
+          <line x1="0" y1="32" x2="380" y2="32" class="grid-line"/>
+          <line x1="0" y1="64" x2="380" y2="64" class="grid-line"/>
+          <line x1="0" y1="96" x2="380" y2="96" class="grid-line"/>
+          <line x1="0" y1="128" x2="380" y2="128" class="grid-line"/>
+          <text x="2" y="30" class="axis-label">14</text>
+          <text x="2" y="62" class="axis-label">10</text>
+          <text x="2" y="94" class="axis-label">7</text>
+          <text x="2" y="126" class="axis-label">4</text>
+          <path id="trend-area-path" class="trend-area"/>
+          <path id="trend-line-path" class="trend-line"/>
+          <g id="trend-dots"></g>
+        </svg>
+      </div>
+    </div>
+
+    <!-- Insulin vs carbs -->
+    <div class="card">
+      <div class="card-title">Daily insulin &amp; carbs</div>
+      <div id="daily-bars"></div>
+    </div>
+
+    <!-- ICR estimator summary -->
+    <div class="card">
+      <div class="card-title">ICR estimator — quick view</div>
+      <div class="rec-box" style="margin:0">
+        <div style="font-size:13px;color:var(--text2);margin-bottom:8px" id="est-pattern-trend">Analysing your patterns...</div>
+        <div class="rec-compare">
+          <div class="rec-side rec-side-current"><div class="rec-num rec-num-current" id="t-rec-curr">1:10</div><div class="rec-sub">Current ICR</div></div>
+          <div class="rec-arrow">→</div>
+          <div class="rec-side rec-side-new"><div class="rec-num rec-num-new" id="t-rec-sug">1:14</div><div class="rec-sub">Suggested</div></div>
+        </div>
+        <div class="conf-bar"><div class="conf-fill" id="t-conf-fill" style="width:72%"></div></div>
+        <div class="conf-meta"><span>Confidence</span><span id="t-conf-pct">72% · 5 readings</span></div>
+      </div>
+      <button class="btn btn-ghost" style="margin-top:10px" onclick="goToEstimator()">View full estimator →</button>
+    </div>
+
+    <!-- HbA1c card -->
+    <div class="card">
+      <div class="card-title">HbA1c estimator</div>
+      <div style="display:flex;align-items:baseline;gap:8px;margin-bottom:8px">
+        <span style="font-size:36px;font-weight:700;color:var(--teal);font-family:var(--mono)" id="hba1c-big">—</span>
+        <span style="font-size:14px;color:var(--text3)">% estimated</span>
+      </div>
+      <div style="height:6px;background:var(--surface2);border-radius:3px;overflow:hidden;margin-bottom:6px">
+        <div id="hba1c-bar" style="height:100%;border-radius:3px;background:var(--teal);transition:width 0.5s;width:0%"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text3);margin-bottom:10px">
+        <span>4% (excellent)</span><span>7% (target)</span><span>10%+ (high)</span>
+      </div>
+      <div style="font-size:12px;color:var(--text2);line-height:1.6" id="hba1c-note">Based on average BGL. Formula: (avg BGL + 2.52) ÷ 1.583. This is an estimate — get a lab test for a clinical reading.</div>
+    </div>
+
+    <!-- Hypo/Hyper events summary -->
+    <div class="card">
+      <div class="card-title">Hypo / hyper events</div>
+      <div id="hypo-summary-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px">
+        <div class="stat danger"><div class="stat-label">Hypos</div><div class="stat-val" id="h-hypo-count" style="font-size:20px">0</div><div class="stat-unit">this period</div></div>
+        <div class="stat warn"><div class="stat-label">Hypers</div><div class="stat-val" id="h-hyper-count" style="font-size:20px">0</div><div class="stat-unit">this period</div></div>
+        <div class="stat"><div class="stat-label">Avg rescue</div><div class="stat-val" id="h-rescue-avg" style="font-size:20px">—</div><div class="stat-unit">g carbs</div></div>
+      </div>
+      <div id="hypo-event-list" style="font-size:12px;color:var(--text3)">No hypo/hyper events logged.</div>
+      <button class="btn btn-ghost" style="margin-top:10px" onclick="openSheet('sheet-hypo')">Log an event</button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       SCREEN 4: ICR ESTIMATOR
+  ═══════════════════════════════════════════ -->
+  <div class="screen" id="screen-estimator">
+    <div class="page-header">
+      <div><div class="page-title">ICR Estimator</div><div class="page-subtitle">Smart carb ratio optimiser</div></div>
+    </div>
+
+    <div style="padding:0 16px">
+      <div class="card" style="margin:0 0 12px;background:var(--blue-dim);border-color:rgba(77,166,255,0.2)">
+        <div style="font-size:13px;font-weight:500;color:var(--blue);margin-bottom:4px">How this works</div>
+        <div style="font-size:12px;color:var(--text2);line-height:1.6">Log your pre-meal BGL, how many carbs you ate, how many units you gave, and your BGL 2 hours later. The estimator works backwards to find your true effective ICR from real outcomes.</div>
+      </div>
+    </div>
+
+    <div class="section-lbl">Logged readings</div>
+    <div class="card" style="padding:0" id="est-entries-list"></div>
+
+    <div style="padding:0 16px">
+      <button class="btn btn-ghost" style="margin-bottom:12px" onclick="openSheet('sheet-est-entry')">+ Add reading</button>
+
+      <div class="section-lbl" style="padding:0 0 8px">Outcome distribution</div>
+      <div class="card" style="margin:0 0 12px">
+        <div id="est-bars"></div>
+        <div style="font-size:12px;color:var(--text3);margin-top:8px;line-height:1.5" id="est-pattern"></div>
+      </div>
+
+      <div class="section-lbl" style="padding:0 0 8px">Recommendation</div>
+      <div class="rec-box">
+        <div style="font-size:12px;color:var(--text2);margin-bottom:8px" id="est-desc">Add at least 3 readings to get a recommendation.</div>
+        <div class="rec-compare">
+          <div class="rec-side rec-side-current"><div class="rec-num rec-num-current" id="rec-curr">1:10</div><div class="rec-sub">Current ICR</div></div>
+          <div class="rec-arrow">→</div>
+          <div class="rec-side rec-side-new"><div class="rec-num rec-num-new" id="rec-sug">—</div><div class="rec-sub">Suggested</div></div>
+        </div>
+        <div class="conf-bar"><div class="conf-fill" id="conf-fill" style="width:0%"></div></div>
+        <div class="conf-meta"><span>Confidence</span><span id="conf-pct">0% · 0 readings</span></div>
+      </div>
+      <button class="btn btn-primary" onclick="applyICR()">Apply to settings</button>
+      <div style="margin-top:12px" class="disclaimer">Always discuss ICR changes with your endocrinologist or diabetes educator before adjusting pump settings.</div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       SCREEN 5: SETTINGS
+  ═══════════════════════════════════════════ -->
+  <div class="screen" id="screen-settings">
+    <div class="page-header">
+      <div><div class="page-title">Settings</div><div class="page-subtitle">Therapy &amp; app preferences</div></div>
+    </div>
+
+    <div class="profile-bar" id="profile-bar">
+      <div class="profile-chip active" onclick="selectProfile(this,'Default')"><div class="profile-dot"></div>Default</div>
+      <div class="profile-chip" onclick="selectProfile(this,'Exercise')"><div class="profile-dot"></div>Exercise</div>
+      <div class="profile-chip" onclick="addProfile()">+ New profile</div>
+    </div>
+
+    <!-- ICR -->
+    <div class="section-lbl">Carb ratio (ICR)</div>
+    <div class="card">
+      <div class="slider-row">
+        <div class="slider-header"><span class="slider-label">Insulin-to-carb ratio</span><span class="slider-val">1 : <span id="icr-val">10</span></span></div>
+        <input type="range" id="icr-slider" min="3" max="30" step="0.5" value="10" oninput="updateSetting('icr',this.value)">
+        <div class="slider-ends"><span>3g (sensitive)</span><span>30g (resistant)</span></div>
+      </div>
+    </div>
+
+    <!-- ISF -->
+    <div class="section-lbl">Insulin sensitivity factor (ISF)</div>
+    <div class="card">
+      <div class="slider-row">
+        <div class="slider-header"><span class="slider-label">1 unit drops BGL by</span><span class="slider-val"><span id="isf-val">2.5</span> mmol/L</span></div>
+        <input type="range" id="isf-slider" min="0.5" max="8" step="0.1" value="2.5" oninput="updateSetting('isf',this.value)">
+        <div class="slider-ends"><span>0.5 (sensitive)</span><span>8.0 (resistant)</span></div>
+      </div>
+    </div>
+
+    <!-- BG Target -->
+    <div class="section-lbl">BG target</div>
+    <div class="card">
+      <div class="slider-row">
+        <div class="slider-header"><span class="slider-label">Correction target</span><span class="slider-val"><span id="target-val">5.5</span> mmol/L</span></div>
+        <input type="range" id="target-slider" min="4.0" max="8.0" step="0.1" value="5.5" oninput="updateSetting('target',this.value)">
+        <div class="slider-ends"><span>4.0</span><span>8.0</span></div>
+      </div>
+      <div class="form-row" style="padding-top:10px;border-top:1px solid var(--border)">
+        <div><label class="form-label">Low alert (mmol/L)</label><input type="number" id="bg-low" value="3.9" step="0.1" min="2.5" max="5"></div>
+        <div><label class="form-label">High alert (mmol/L)</label><input type="number" id="bg-high" value="10.0" step="0.1" min="7" max="16"></div>
+      </div>
+    </div>
+
+    <!-- DIA -->
+    <div class="section-lbl">Insulin active time (DIA)</div>
+    <div class="card">
+      <div class="slider-row">
+        <div class="slider-header"><span class="slider-label">Duration of insulin action</span><span class="slider-val"><span id="dia-val">4.0</span> hrs</span></div>
+        <input type="range" id="dia-slider" min="2" max="8" step="0.25" value="4" oninput="updateSetting('dia',this.value)">
+        <div class="slider-ends"><span>2h (fast)</span><span>8h (slow)</span></div>
+      </div>
+      <div class="form-group" style="margin:10px 0 0;padding-top:10px;border-top:1px solid var(--border)">
+        <label class="form-label">Bolus insulin type</label>
+        <select id="insulin-type" onchange="setInsulinPreset(this.value)">
+          <option value="novorapid" selected>NovoRapid (4h)</option>
+          <option value="fiasp">Fiasp (2.5h)</option>
+          <option value="humalog">Humalog (4h)</option>
+          <option value="apidra">Apidra (3.5h)</option>
+          <option value="lyumjev">Lyumjev (3h)</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Basal / Pump mode -->
+    <div class="section-lbl">Insulin delivery</div>
+    <div class="card">
+      <!-- Pump mode toggle -->
+      <div style="display:flex;align-items:center;justify-content:space-between;padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid var(--border)">
+        <div>
+          <div style="font-size:14px;font-weight:500;color:var(--text)">Insulin pump mode</div>
+          <div style="font-size:12px;color:var(--text3);margin-top:2px">Basal delivered by pump — same insulin as bolus</div>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" id="pump-mode-toggle" onchange="togglePumpMode(this.checked)">
+          <div class="toggle-track"></div>
+          <div class="toggle-thumb"></div>
+        </label>
+      </div>
+
+      <!-- Pump active indicator -->
+      <div id="pump-active-banner" style="display:none;background:var(--teal-dim);border:1px solid rgba(0,212,170,0.3);border-radius:var(--r-sm);padding:10px 12px;margin-bottom:14px">
+        <div style="font-size:12px;font-weight:600;color:var(--teal);margin-bottom:2px">⬡ Pump mode active</div>
+        <div style="font-size:11px;color:var(--teal2)">Basal delivered by pump. Bolus logging uses <span id="pump-insulin-name">NovoRapid</span> for both basal &amp; bolus. Long-acting insulin fields hidden.</div>
+      </div>
+
+      <!-- Pump basal rate fields (shown in pump mode) -->
+      <div id="pump-fields" style="display:none">
+        <div class="form-row" style="margin-bottom:10px">
+          <div>
+            <label class="form-label">Basal rate (u/hr)</label>
+            <input type="number" id="pump-basal-rate" step="0.025" min="0" placeholder="e.g. 0.85">
+          </div>
+          <div>
+            <label class="form-label">Total basal / 24h</label>
+            <input type="number" id="pump-basal-total" step="0.1" min="0" placeholder="Auto" readonly style="opacity:0.6;cursor:not-allowed">
+          </div>
+        </div>
+        <div class="form-group" style="margin:0">
+          <label class="form-label">Pump / CGM brand (optional)</label>
+          <select id="pump-brand">
+            <option value="">Select pump...</option>
+            <option>Tandem t:slim X2</option>
+            <option>Medtronic MiniMed 780G</option>
+            <option>Omnipod 5</option>
+            <option>Ypsomed mylife YpsoPump</option>
+            <option>DANA-i</option>
+            <option>Other</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Injector basal fields (shown when pump mode OFF) -->
+      <div id="injector-fields">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+          <div><div style="font-size:14px;font-weight:500;color:var(--text)">Total daily basal dose</div><div style="font-size:12px;color:var(--text3);margin-top:2px">Long-acting (units/day)</div></div>
+          <div style="display:flex;align-items:center;gap:6px">
+            <div class="stepper">
+              <button class="step-btn" onclick="stepBasal(-0.5)">−</button>
+              <div class="step-val" id="basal-val">18.0</div>
+              <button class="step-btn" onclick="stepBasal(0.5)">+</button>
+            </div>
+            <span class="step-unit">u/day</span>
+          </div>
+        </div>
+        <div class="form-row">
+          <div><label class="form-label">Basal insulin type</label>
+            <select id="basal-type"><option>Lantus</option><option>Levemir</option><option>Toujeo</option><option>Tresiba</option><option>Basaglar</option></select>
+          </div>
+          <div><label class="form-label">Injection time</label><input type="time" id="basal-time" value="22:00"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Reminders -->
+    <div class="section-lbl">Reminders</div>
+    <div class="card" style="padding:0 16px">
+      <div class="toggle-row">
+        <div><div class="toggle-label">Pre-meal reminder</div><div class="toggle-desc">Prompt to log before eating</div></div>
+        <label class="toggle"><input type="checkbox" checked><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+      </div>
+      <div class="toggle-row">
+        <div><div class="toggle-label">Post-meal BGL check</div><div class="toggle-desc">Remind to check 2h after bolus</div></div>
+        <label class="toggle"><input type="checkbox" checked><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+      </div>
+      <div class="toggle-row">
+        <div><div class="toggle-label">Daily basal reminder</div><div class="toggle-desc">Alert at injection time</div></div>
+        <label class="toggle"><input type="checkbox" checked><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+      </div>
+    </div>
+
+    <!-- Export -->
+    <div class="section-lbl">Export data</div>
+    <div style="padding:0 16px">
+      <div class="form-row" style="margin-bottom:10px">
+        <div><label class="form-label">From date</label><input type="date" id="exp-from"></div>
+        <div><label class="form-label">To date</label><input type="date" id="exp-to"></div>
+      </div>
+      <div class="export-opt" onclick="exportCSV()">
+        <div class="export-icon-box" style="background:rgba(0,212,170,0.15)">📊</div>
+        <div><div class="export-opt-title">Export CSV / Excel</div><div class="export-opt-sub">Open in Excel, Sheets, Numbers</div></div>
+      </div>
+      <div class="export-opt" onclick="exportPDF()">
+        <div class="export-icon-box" style="background:rgba(255,92,92,0.15)">📄</div>
+        <div><div class="export-opt-title">Export PDF report</div><div class="export-opt-sub">Formatted summary for your doctor</div></div>
+      </div>
+    </div>
+
+    <!-- Data management -->
+    <div class="section-lbl">Data management</div>
+    <div style="padding:0 16px">
+      <div class="card" style="margin:0 0 10px;padding:14px 16px">
+        <div style="font-size:14px;font-weight:500;color:var(--text);margin-bottom:4px">Log history</div>
+        <div style="font-size:12px;color:var(--text3);margin-bottom:12px" id="log-count-lbl">Loading...</div>
+        <button class="btn btn-ghost" onclick="clearTodayLogs()" style="margin:0 0 8px;background:var(--amber-dim);border-color:rgba(245,166,35,0.3);color:var(--amber)">Clear today's entries</button>
+        <button class="btn btn-ghost" onclick="confirmClearAll()" style="margin:0;background:var(--red-dim);border-color:rgba(255,92,92,0.3);color:var(--red)">Clear all history</button>
+      </div>
+      <div class="card" style="margin:0 0 12px;padding:14px 16px">
+        <div style="font-size:14px;font-weight:500;color:var(--text);margin-bottom:4px">ICR estimator readings</div>
+        <div style="font-size:12px;color:var(--text3);margin-bottom:12px" id="est-count-lbl">Loading...</div>
+        <button class="btn btn-ghost" onclick="confirmClearEst()" style="margin:0;background:var(--red-dim);border-color:rgba(255,92,92,0.3);color:var(--red)">Clear estimator data</button>
+      </div>
+    </div>
+
+    <div style="padding:16px">
+      <button class="btn btn-primary" onclick="saveSettings()">Save all settings</button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       SCREEN 6: HISTORY
+  ═══════════════════════════════════════════ -->
+  <div class="screen" id="screen-history">
+    <div class="page-header">
+      <div><div class="page-title">History</div><div class="page-subtitle" id="hist-subtitle">All logged entries</div></div>
+    </div>
+
+    <div style="padding:0 16px 10px">
+      <div class="form-row" style="margin-bottom:10px">
+        <div><label class="form-label">From</label><input type="date" id="hist-from"></div>
+        <div><label class="form-label">To</label><input type="date" id="hist-to"></div>
+      </div>
+      <div class="pill-toggle" id="hist-filter-pills">
+        <div class="pill-opt active" onclick="setHistFilter('all',this)">All</div>
+        <div class="pill-opt" onclick="setHistFilter('meal',this)">Meals</div>
+        <div class="pill-opt" onclick="setHistFilter('correction',this)">Corrections</div>
+        <div class="pill-opt" onclick="setHistFilter('bgl',this)">BGL</div>
+        <div class="pill-opt" onclick="setHistFilter('hypo',this)">Hypos</div>
+      </div>
+
+      <!-- Summary row -->
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px" id="hist-summary-grid">
+        <div class="stat"><div class="stat-label">Entries</div><div class="stat-val" id="h-count" style="font-size:20px">—</div></div>
+        <div class="stat"><div class="stat-label">Avg BGL</div><div class="stat-val" id="h-avg" style="font-size:20px">—</div><div class="stat-unit">mmol/L</div></div>
+        <div class="stat"><div class="stat-label">Avg insulin</div><div class="stat-val" id="h-ins" style="font-size:20px">—</div><div class="stat-unit">u/day</div></div>
+      </div>
+    </div>
+
+    <div id="hist-list" style="padding:0 16px"></div>
+    <div id="hist-empty" style="display:none;padding:40px 20px;text-align:center">
+      <div style="font-size:32px;margin-bottom:10px">📋</div>
+      <div style="font-size:14px;color:var(--text3)">No entries found for this filter.</div>
+    </div>
+  </div>
+
+  <!-- FAB -->
+  <button id="fab" onclick="openSheet('sheet-log')">
+    <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+  </button>
+
+  <!-- ── Bottom nav ── -->
+  <div id="nav">
+    <div class="nav-btn active" onclick="switchScreen('log',this)">
+      <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <span>Log</span>
+    </div>
+    <div class="nav-btn" onclick="switchScreen('ai',this)">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+      <span>Scan</span>
+    </div>
+    <div class="nav-btn" onclick="switchScreen('trends',this)">
+      <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      <span>Trends</span>
+    </div>
+    <div class="nav-btn" onclick="switchScreen('history',this)">
+      <svg viewBox="0 0 24 24"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      <span>History</span>
+    </div>
+    <div class="nav-btn" onclick="switchScreen('estimator',this)">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+      <span>ICR</span>
+    </div>
+    <div class="nav-btn" onclick="switchScreen('settings',this)">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+      <span>Settings</span>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       SHEET: LOG ENTRY
+  ═══════════════════════════════════════════ -->
+  <div class="sheet-bg" id="sheet-log" onclick="closeSheetBg(event,'sheet-log')">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-title">Log entry</div>
+
+      <div class="form-group">
+        <label class="form-label">Entry type</label>
+        <div class="type-chips">
+          <div class="chip on" onclick="setChip(this,'meal')">Meal bolus</div>
+          <div class="chip" onclick="setChip(this,'correction')">Correction</div>
+          <div class="chip" onclick="setChip(this,'bgl')">BGL only</div>
+          <div class="chip" onclick="setChip(this,'basal-note')">Basal note</div>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Date</label><input type="date" id="log-date"></div>
+        <div class="form-group"><label class="form-label">Time</label><input type="time" id="log-time"></div>
+      </div>
+      <div class="form-group"><label class="form-label">Blood glucose (mmol/L)</label><input type="number" step="0.1" min="1" max="30" placeholder="e.g. 7.2" id="log-bgl" oninput="calcDose()"></div>
+
+      <div id="log-bolus-fields">
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Carbs eaten (g)</label><input type="number" placeholder="0" id="log-carbs" oninput="calcDose()"></div>
+          <div class="form-group"><label class="form-label">ICR (g per unit)</label><input type="number" placeholder="10" id="log-icr" oninput="calcDose()"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">ISF (mmol/L per unit)</label><input type="number" step="0.1" placeholder="2.5" id="log-isf" oninput="calcDose()"></div>
+          <div class="form-group"><label class="form-label">Target BGL</label><input type="number" step="0.1" placeholder="5.5" id="log-target" oninput="calcDose()"></div>
+        </div>
+        <div class="calc-preview">
+          <div class="calc-dose" id="calc-dose-val">— units</div>
+          <div class="calc-breakdown" id="calc-breakdown">Enter BGL, carbs, ICR and ISF</div>
+        </div>
+        <div class="form-group"><label class="form-label">Actual units given</label><input type="number" step="0.5" placeholder="0.0" id="log-units"></div>
+        <div class="form-group"><label class="form-label">Insulin type</label>
+          <select id="log-insulin-type">
+            <option>NovoRapid</option><option>Humalog</option><option>Apidra</option><option>Fiasp</option><option>Lyumjev</option><option>Levemir</option><option>Lantus</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Meal tags (optional)</label>
+        <div class="type-chips" id="meal-tag-chips" style="flex-wrap:wrap">
+          <div class="chip" onclick="this.classList.toggle('on')">Breakfast</div>
+          <div class="chip" onclick="this.classList.toggle('on')">Lunch</div>
+          <div class="chip" onclick="this.classList.toggle('on')">Dinner</div>
+          <div class="chip" onclick="this.classList.toggle('on')">Snack</div>
+          <div class="chip" onclick="this.classList.toggle('on')">High fat</div>
+          <div class="chip" onclick="this.classList.toggle('on')">High carb</div>
+          <div class="chip" onclick="this.classList.toggle('on')">Exercise</div>
+          <div class="chip" onclick="this.classList.toggle('on')">Alcohol</div>
+          <div class="chip" onclick="this.classList.toggle('on')">Sick day</div>
+        </div>
+      </div>
+      <div class="form-group"><label class="form-label">Notes (optional)</label><textarea id="log-notes" placeholder="Food eaten, activity, symptoms..."></textarea></div>
+      <button class="btn btn-primary" onclick="saveLogEntry()">Save entry</button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       SHEET: ICR ESTIMATOR ADD READING
+  ═══════════════════════════════════════════ -->
+  <div class="sheet-bg" id="sheet-est-entry" onclick="closeSheetBg(event,'sheet-est-entry')">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-title">Add ICR reading</div>
+      <div class="form-row-3">
+        <div class="form-group"><label class="form-label">Carbs (g)</label><input type="number" id="est-carbs" placeholder="45"></div>
+        <div class="form-group"><label class="form-label">Units given</label><input type="number" id="est-units" placeholder="4.5" step="0.5"></div>
+        <div class="form-group"><label class="form-label">Pre BGL</label><input type="number" id="est-pre" placeholder="6.0" step="0.1"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Post 2h BGL</label><input type="number" id="est-post" placeholder="5.5" step="0.1"></div>
+        <div class="form-group"><label class="form-label">Target BGL</label><input type="number" id="est-target-val" placeholder="5.5" step="0.1"></div>
+      </div>
+      <div class="form-group"><label class="form-label">Date</label><input type="date" id="est-date"></div>
+      <button class="btn btn-primary" onclick="addEstReading()">Add reading</button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       SHEET: HYPO EVENT
+  ═══════════════════════════════════════════ -->
+  <div class="sheet-bg" id="sheet-hypo" onclick="closeSheetBg(event,'sheet-hypo')">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-title">Log hypo / hyper event</div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Date</label><input type="date" id="hypo-date"></div>
+        <div class="form-group"><label class="form-label">Time</label><input type="time" id="hypo-time"></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Event type</label>
+        <div class="type-chips" id="hypo-type-chips">
+          <div class="chip on" onclick="setHypoChip(this,'hypo-mild')">Hypo — mild</div>
+          <div class="chip" onclick="setHypoChip(this,'hypo-severe')">Hypo — severe</div>
+          <div class="chip" onclick="setHypoChip(this,'hyper')">Hyper</div>
+        </div>
+      </div>
+      <div class="form-group"><label class="form-label">BGL at time of event (mmol/L)</label><input type="number" step="0.1" id="hypo-bgl" placeholder="e.g. 3.2"></div>
+      <div class="form-group">
+        <label class="form-label">Severity</label>
+        <div style="display:flex;align-items:center;gap:10px">
+          <input type="range" id="hypo-severity" min="1" max="5" step="1" value="2" oninput="document.getElementById('hypo-sev-lbl').textContent=this.value" style="flex:1">
+          <span style="font-size:16px;font-weight:600;color:var(--red);font-family:var(--mono);min-width:20px" id="hypo-sev-lbl">2</span>
+          <span style="font-size:12px;color:var(--text3)">/5</span>
+        </div>
+      </div>
+      <div class="form-group"><label class="form-label">Symptoms</label>
+        <div class="type-chips" id="symptom-chips" style="flex-wrap:wrap">
+          <div class="chip" onclick="this.classList.toggle('on')">Shaking</div>
+          <div class="chip" onclick="this.classList.toggle('on')">Sweating</div>
+          <div class="chip" onclick="this.classList.toggle('on')">Confusion</div>
+          <div class="chip" onclick="this.classList.toggle('on')">Headache</div>
+          <div class="chip" onclick="this.classList.toggle('on')">Hunger</div>
+          <div class="chip" onclick="this.classList.toggle('on')">Heart racing</div>
+          <div class="chip" onclick="this.classList.toggle('on')">Dizziness</div>
+          <div class="chip" onclick="this.classList.toggle('on')">Nausea</div>
+        </div>
+      </div>
+      <div class="form-group"><label class="form-label">Treatment / rescue carbs (g)</label><input type="number" id="hypo-rescue" placeholder="e.g. 15"></div>
+      <div class="form-group"><label class="form-label">Notes</label><textarea id="hypo-notes" placeholder="What were you doing? Likely cause?"></textarea></div>
+      <button class="btn btn-primary" onclick="saveHypoEvent()">Save event</button>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════
+const DEF_SETTINGS = {icr:10,isf:2.5,target:5.5,dia:4.0,basal:18.0,bgLow:3.9,bgHigh:10.0,pumpMode:false,pumpRate:0.85,pumpBrand:''};
+
+// Always use local date — toISOString() returns UTC and causes off-by-one in AEST/AEDT
+function localDateStr(date) {
+  const d = date || new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth()+1).padStart(2,'0');
+  const day = String(d.getDate()).padStart(2,'0');
+  return y+'-'+m+'-'+day;
+}
+let S = {...DEF_SETTINGS};
+let entries = [];
+let estEntries = [];
+let hypoEvents = [];
+let histFilter = 'all';
+let aiResult = null;
+let pendingCarbs = 0;
+let trendRange = 7;
+
+const DEMO_PRODUCTS = {
+  '9300605001066':{name:'Uncle Tobys Oats Quick Sachets',brand:"Uncle Tobys",size:'40g serve',emoji:'🥣',nutr:[{n:'Energy',s:'154 kcal',h:'385 kcal'},{n:'Carbohydrates',s:'27g',h:'67g',hi:true},{n:'— Sugars',s:'3.1g',h:'7.8g'},{n:'Protein',s:'4.9g',h:'12.3g'},{n:'Fat',s:'2.8g',h:'7.0g'},{n:'Sodium',s:'68mg',h:'170mg'}]},
+  '9310055000014':{name:"Arnott's Vita-Weat Crackers",brand:"Arnott's",size:'25g serve (5 crackers)',emoji:'🍘',nutr:[{n:'Energy',s:'102 kcal',h:'408 kcal'},{n:'Carbohydrates',s:'18g',h:'72g',hi:true},{n:'— Sugars',s:'0.8g',h:'3.2g'},{n:'Protein',s:'2.5g',h:'10g'},{n:'Fat',s:'2.2g',h:'8.8g'},{n:'Sodium',s:'115mg',h:'460mg'}]},
+  '9300675013611':{name:'Chobani Plain Greek Yoghurt',brand:'Chobani',size:'170g serve',emoji:'🥛',nutr:[{n:'Energy',s:'101 kcal',h:'59 kcal'},{n:'Carbohydrates',s:'6.3g',h:'3.7g',hi:true},{n:'— Sugars',s:'6.3g',h:'3.7g'},{n:'Protein',s:'14g',h:'8.2g'},{n:'Fat',s:'0.5g',h:'0.3g'},{n:'Sodium',s:'68mg',h:'40mg'}]},
+};
+
+const FOODS_DB = [
+  {name:'White rice (cooked)',serve:150,cal:195,carbs:43,prot:4,fat:0.4},
+  {name:'Wholemeal bread',serve:40,cal:97,carbs:18,prot:4,fat:1.1},
+  {name:'Banana',serve:120,cal:107,carbs:27,prot:1.3,fat:0.4},
+  {name:'Full cream milk',serve:250,cal:163,carbs:12,prot:8.5,fat:9.3},
+  {name:'Weet-Bix (2)',serve:30,cal:107,carbs:21,prot:3.3,fat:0.6},
+  {name:'Potato (boiled)',serve:150,cal:130,carbs:29,prot:3,fat:0.2},
+  {name:'Greek yoghurt',serve:200,cal:118,carbs:6,prot:17,fat:2},
+  {name:'Apple',serve:150,cal:78,carbs:21,prot:0.4,fat:0.2},
+  {name:'Pasta (cooked)',serve:180,cal:222,carbs:44,prot:8,fat:1.3},
+  {name:'Rolled oats (dry)',serve:40,cal:152,carbs:25,prot:5,fat:3},
+  {name:'Orange juice',serve:250,cal:110,carbs:26,prot:1.7,fat:0.5},
+  {name:'Corn (canned)',serve:125,cal:92,carbs:18,prot:3,fat:0.5},
+];
+
+
+
+// ═══════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════
+function init() {
+  // Load saved data
+  try {
+    const ss = localStorage.getItem('gl_settings'); if(ss) S = {...DEF_SETTINGS,...JSON.parse(ss)};
+    const se = localStorage.getItem('gl_entries'); if(se) entries = JSON.parse(se);
+    const see = localStorage.getItem('gl_est'); if(see) estEntries = JSON.parse(see);
+    const she = localStorage.getItem('gl_hypo'); if(she) hypoEvents = JSON.parse(she);
+  } catch(e){}
+
+  // Set date/time
+  const now = new Date();
+  document.getElementById('today-date-lbl').textContent = now.toLocaleDateString('en-AU',{weekday:'long',day:'numeric',month:'long'});
+  document.getElementById('log-date').value = localDateStr(now);
+  document.getElementById('log-time').value = now.toTimeString().slice(0,5);
+  document.getElementById('est-date').value = localDateStr(now);
+
+  // History screen defaults
+  const h30 = new Date(now); h30.setDate(h30.getDate()-30);
+  document.getElementById('hist-from').value = localDateStr(h30);
+  document.getElementById('hist-to').value = localDateStr(now);
+  document.getElementById('hist-from').addEventListener('change', renderHistory);
+  document.getElementById('hist-to').addEventListener('change', renderHistory);
+
+  // Hypo sheet defaults
+  document.getElementById('hypo-date').value = localDateStr(now);
+  document.getElementById('hypo-time').value = now.toTimeString().slice(0,5);
+
+  // Export defaults
+  const d30 = new Date(now); d30.setDate(d30.getDate()-30);
+  document.getElementById('exp-from').value = localDateStr(d30);
+  document.getElementById('exp-to').value = localDateStr(now);
+
+  // Pre-fill settings from saved
+  document.getElementById('icr-slider').value = S.icr;
+  document.getElementById('icr-val').textContent = S.icr;
+  document.getElementById('isf-slider').value = S.isf;
+  document.getElementById('isf-val').textContent = S.isf;
+  document.getElementById('target-slider').value = S.target;
+  document.getElementById('target-val').textContent = S.target;
+  document.getElementById('dia-slider').value = S.dia;
+  document.getElementById('dia-val').textContent = S.dia.toFixed(2);
+  document.getElementById('basal-val').textContent = S.basal.toFixed(1);
+  document.getElementById('log-icr').value = S.icr;
+  document.getElementById('log-isf').value = S.isf;
+  document.getElementById('log-target').value = S.target;
+
+  renderFoodSearch([]);
+  renderEstimator();
+  renderTrends();
+  updateDailySummary();
+  updateDataCounts();
+
+  // Restore pump mode state
+  if(S.pumpMode) {
+    const pt = document.getElementById('pump-mode-toggle');
+    if(pt) { pt.checked = true; togglePumpMode(true); }
+  }
+  if(S.pumpRate) {
+    const pr = document.getElementById('pump-basal-rate');
+    if(pr) { pr.value = S.pumpRate; updatePumpTotal(); }
+  }
+  if(S.pumpBrand) {
+    const pb = document.getElementById('pump-brand');
+    if(pb) pb.value = S.pumpBrand;
+  }
+
+  // Add basal-reminder-row id for pump mode hiding
+  const remToggles = document.querySelectorAll('.toggle-row');
+  remToggles.forEach(row => {
+    if(row.textContent.includes('Daily basal reminder')) row.id='basal-reminder-row';
+  });
+}
+
+// ═══════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════
+function switchScreen(id, el) {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('screen-'+id).classList.add('active');
+  el.classList.add('active');
+  document.getElementById('fab').style.display = (id==='log'||id==='ai') ? 'flex' : 'none';
+  if(id==='trends') renderTrends();
+  if(id==='estimator') renderEstimator();
+  if(id==='history') renderHistory();
+  if(id==='settings') updateDataCounts();
+}
+function goToEstimator() {
+  switchScreen('estimator', document.querySelectorAll('.nav-btn')[3]);
+}
+
+// ═══════════════════════════════════════════
+// SHEETS
+// ═══════════════════════════════════════════
+function openSheet(id) { document.getElementById(id).classList.add('open'); }
+function closeSheet(id) { document.getElementById(id).classList.remove('open'); }
+function closeSheetBg(e, id) { if(e.target.classList.contains('sheet-bg')) closeSheet(id); }
+
+// ═══════════════════════════════════════════
+// LOG ENTRY
+// ═══════════════════════════════════════════
+let currentChip = 'meal';
+function setChip(el, type) {
+  document.querySelectorAll('.type-chips .chip').forEach(c=>c.classList.remove('on'));
+  el.classList.add('on');
+  currentChip = type;
+  document.getElementById('log-bolus-fields').style.display = type==='bgl' ? 'none' : 'block';
+}
+
+function calcDose() {
+  const bgl = parseFloat(document.getElementById('log-bgl').value)||0;
+  const carbs = parseFloat(document.getElementById('log-carbs').value)||0;
+  const icr = parseFloat(document.getElementById('log-icr').value)||0;
+  const isf = parseFloat(document.getElementById('log-isf').value)||0;
+  const tgt = parseFloat(document.getElementById('log-target').value)||5.5;
+  if(!icr || !isf) return;
+  const carbDose = carbs/icr;
+  const corrDose = (bgl - tgt)/isf;
+  const total = Math.max(0, carbDose + corrDose);
+  document.getElementById('calc-dose-val').textContent = total.toFixed(1) + ' units';
+  document.getElementById('calc-breakdown').textContent =
+    carbDose.toFixed(1)+'u carb + '+corrDose.toFixed(1)+'u correction';
+  document.getElementById('log-units').value = total.toFixed(1);
+}
+
+function saveLogEntry() {
+  const tags = [...document.querySelectorAll('#meal-tag-chips .chip.on')].map(c=>c.textContent.trim());
+  const entry = {
+    id: Date.now(),
+    type: currentChip,
+    date: document.getElementById('log-date').value,
+    time: document.getElementById('log-time').value,
+    bgl: parseFloat(document.getElementById('log-bgl').value)||null,
+    carbs: parseFloat(document.getElementById('log-carbs').value)||0,
+    units: parseFloat(document.getElementById('log-units').value)||0,
+    insulin: document.getElementById('log-insulin-type').value,
+    notes: document.getElementById('log-notes').value,
+    tags: tags,
+  };
+  entries.push(entry);
+  try { localStorage.setItem('gl_entries', JSON.stringify(entries)); } catch(e){}
+  closeSheet('sheet-log');
+  updateDailySummary();
+  addEntryToDOM(entry);
+  showToast('Entry saved');
+}
+
+function addEntryToDOM(e) {
+  const list = document.getElementById('log-list');
+  const emptyState = document.getElementById('log-empty-state');
+  if(emptyState) emptyState.remove();
+  const div = document.createElement('div');
+  div.className = 'entry';
+  div.dataset.id = e.id;
+  const typeLabels = {meal:'Meal bolus',correction:'Correction',bgl:'BGL reading','basal-note':'Basal note'};
+  const col = e.units > 0 ? (e.type==='correction'?'var(--amber)':'var(--text)') : 'var(--teal)';
+  div.innerHTML = `<div class="entry-left"><div class="entry-name">${typeLabels[e.type]||e.type}</div><div class="entry-meta">BGL ${e.bgl||'—'} ${e.carbs?'· '+e.carbs+'g carbs':''}</div></div>
+    <div class="entry-right" style="display:flex;align-items:center;gap:10px">
+      <div><div class="entry-val" style="color:${col}">${e.units||'—'}<span style="font-size:11px;color:var(--text3)">u</span></div><div class="entry-time">${e.time}</div></div>
+      <button class="delete-entry-btn" onclick="deleteEntry('${e.id}',this.closest('.entry'))" title="Delete">&#10005;</button>
+    </div>`;
+  list.insertBefore(div, list.firstChild);
+}
+
+function deleteEntry(id, rowEl) {
+  if(!confirm('Delete this entry?')) return;
+  entries = entries.filter(e => String(e.id) !== String(id));
+  try { localStorage.setItem('gl_entries', JSON.stringify(entries)); } catch(err){}
+  if(rowEl) rowEl.remove();
+  updateDailySummary();
+  updateDataCounts();
+  showToast('Entry deleted');
+}
+
+function deleteDemoEntry(btn) {
+  if(!confirm('Delete this demo entry?')) return;
+  btn.closest('.entry').remove();
+  showToast('Entry removed');
+}
+
+function updateDailySummary() {
+  const today = localDateStr();
+  const todayE = entries.filter(e=>e.date===today);
+  if(todayE.length) {
+    const last = todayE[todayE.length-1];
+    if(last.bgl) {
+      document.getElementById('stat-bgl-val').textContent = last.bgl.toFixed(1);
+      const sc = document.getElementById('stat-bgl');
+      sc.className = 'stat '+(last.bgl < S.bgLow ? 'danger' : last.bgl > S.bgHigh ? 'warn' : 'ok');
+    }
+    document.getElementById('stat-insulin-val').textContent = todayE.reduce((a,e)=>a+(e.units||0),0).toFixed(1);
+    document.getElementById('stat-carbs-val').textContent = Math.round(todayE.reduce((a,e)=>a+(e.carbs||0),0));
+  }
+}
+
+// ═══════════════════════════════════════════
+// AI FOOD SCAN
+// ═══════════════════════════════════════════
+function setFoodTab(tab, el) {
+  ['photo','barcode','search'].forEach(t=>{ document.getElementById('food-'+t).style.display = t===tab ? 'block' : 'none'; });
+  document.querySelectorAll('.pill-opt').forEach(o=>o.classList.remove('active'));
+  el.classList.add('active');
+}
+
+async function handlePhoto(input) {
+  if(!input.files||!input.files[0]) return;
+  const file = input.files[0];
+  document.getElementById('photo-spinner').style.display='block';
+  document.getElementById('ai-result').style.display='none';
+  document.getElementById('ai-edit').style.display='none';
+  const msgs=['Identifying foods...','Estimating portions...','Calculating nutrition...','Almost done...'];
+  let mi=0;
+  const iv = setInterval(()=>{ document.getElementById('photo-spinner-msg').textContent=msgs[Math.min(mi++,msgs.length-1)]; },900);
+  const reader = new FileReader();
+  reader.onload = async (e) => {
+    const b64 = e.target.result.split(',')[1];
+    try {
+      const resp = await fetch('https://api.anthropic.com/v1/messages',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({
+          model:'claude-sonnet-4-20250514',
+          max_tokens:1000,
+          messages:[{role:'user',content:[
+            {type:'image',source:{type:'base64',media_type:file.type||'image/jpeg',data:b64}},
+            {type:'text',text:'You are a diabetes nutrition assistant for an Australian user. Analyse this food photo. Return ONLY valid JSON, no markdown fences. Format: {"foods":[{"name":"string","serve_g":number,"carbs_g":number,"protein_g":number,"fat_g":number,"calories":number}],"total_carbs":number,"total_calories":number,"confidence_pct":number,"notes":"string"}. Use Australian serving sizes. Be realistic about portion estimates.'}
+          ]}]
+        })
+      });
+      clearInterval(iv);
+      const data = await resp.json();
+      const text = (data.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('');
+      const clean = text.replace(/```json|```/g,'').trim();
+      aiResult = JSON.parse(clean);
+    } catch(err) {
+      clearInterval(iv);
+      aiResult = {foods:[{name:'Mixed meal',serve_g:300,carbs_g:45,protein_g:20,fat_g:12,calories:370}],total_carbs:45,total_calories:370,confidence_pct:60,notes:'Demo values — photo could not be processed in this preview.'};
+    }
+    document.getElementById('photo-spinner').style.display='none';
+    renderAIResult(aiResult);
+  };
+  reader.readAsDataURL(file);
+}
+
+function renderAIResult(r) {
+  document.getElementById('ai-food-tags').innerHTML = r.foods.map(f=>`<span class="food-tag">${f.name} <span style="opacity:0.7">${f.serve_g}g</span></span>`).join('');
+  renderAINutr(r.total_carbs, r.total_calories, r.confidence_pct);
+  document.getElementById('ai-notes').textContent = r.notes||'';
+  document.getElementById('ai-result').style.display='block';
+  pendingCarbs = r.total_carbs;
+}
+
+function renderAINutr(carbs, cal, conf) {
+  document.getElementById('ai-nutr-chips').innerHTML = `
+    <div class="nutr-chip"><div class="nutr-chip-val">${parseFloat(carbs).toFixed(1)}</div><div class="nutr-chip-label">Carbs (g)</div></div>
+    <div class="nutr-chip"><div class="nutr-chip-val">${Math.round(cal)}</div><div class="nutr-chip-label">Calories</div></div>
+    <div class="nutr-chip"><div class="nutr-chip-val">${conf}</div><div class="nutr-chip-label">Confidence %</div></div>`;
+}
+
+function adjustServe(mult) {
+  if(!aiResult) return;
+  const m = parseFloat(mult)||1;
+  renderAINutr(aiResult.total_carbs*m, aiResult.total_calories*m, aiResult.confidence_pct);
+  pendingCarbs = aiResult.total_carbs*m;
+}
+
+function useAIInBolus() {
+  document.getElementById('log-carbs').value = pendingCarbs.toFixed(0);
+  calcDose();
+  openSheet('sheet-log');
+  showToast('Carbs loaded into bolus calc');
+}
+
+function toggleEdit() {
+  const p = document.getElementById('ai-edit');
+  p.style.display = p.style.display==='none' ? 'block' : 'none';
+  if(aiResult && p.style.display==='block') {
+    document.getElementById('edit-name').value = aiResult.foods[0]?.name||'';
+    document.getElementById('edit-serve').value = aiResult.foods[0]?.serve_g||'';
+    document.getElementById('edit-carbs').value = aiResult.total_carbs||'';
+    document.getElementById('edit-prot').value = (aiResult.foods.reduce((a,f)=>a+(f.protein_g||0),0)).toFixed(1);
+    document.getElementById('edit-fat').value = (aiResult.foods.reduce((a,f)=>a+(f.fat_g||0),0)).toFixed(1);
+  }
+}
+
+function saveEdit() {
+  if(aiResult) {
+    aiResult.total_carbs = parseFloat(document.getElementById('edit-carbs').value)||aiResult.total_carbs;
+    renderAIResult(aiResult);
+  }
+  document.getElementById('ai-edit').style.display='none';
+}
+
+// ═══════════════════════════════════════════
+// BARCODE
+// ═══════════════════════════════════════════
+function lookupBarcode() {
+  const code = document.getElementById('barcode-input').value.trim();
+  if(!code) { showToast('Enter a barcode number'); return; }
+  document.getElementById('barcode-spinner').style.display='block';
+  document.getElementById('product-result').style.display='none';
+  setTimeout(()=>{
+    document.getElementById('barcode-spinner').style.display='none';
+    const p = DEMO_PRODUCTS[code];
+    if(p) {
+      document.getElementById('prod-icon').textContent = p.emoji;
+      document.getElementById('prod-name').textContent = p.name;
+      document.getElementById('prod-brand').textContent = p.brand;
+      document.getElementById('prod-size').textContent = p.size;
+      document.getElementById('prod-body').innerHTML = p.nutr.map(n=>`<tr${n.hi?' class="hl"':''}><td>${n.n}</td><td>${n.s}</td><td>${n.h}</td></tr>`).join('');
+      document.getElementById('product-result').style.display='block';
+      pendingCarbs = parseInt(p.nutr.find(n=>n.hi)?.s)||0;
+    } else {
+      document.getElementById('prod-name').textContent = 'Product not found';
+      document.getElementById('prod-brand').textContent = 'Try: 9300605001066 · 9310055000014 · 9300675013611';
+      document.getElementById('prod-size').textContent = '';
+      document.getElementById('prod-icon').textContent = '❓';
+      document.getElementById('prod-body').innerHTML = '';
+      document.getElementById('product-result').style.display='block';
+    }
+  }, 1000);
+}
+
+function useProdInBolus() {
+  document.getElementById('log-carbs').value = pendingCarbs;
+  calcDose();
+  openSheet('sheet-log');
+  showToast('Carbs loaded into bolus calc');
+}
+
+// ═══════════════════════════════════════════
+// FOOD SEARCH
+// ═══════════════════════════════════════════
+function renderFoodSearch(list) {
+  const el = document.getElementById('food-search-results');
+  if(!list.length) { el.innerHTML = '<div style="color:var(--text3);font-size:13px;padding:8px 0">Start typing to search...</div>'; return; }
+  el.innerHTML = list.map((f,i)=>`
+    <div class="card card-sm" style="margin:0 0 8px;cursor:pointer" onclick="selectFood(${i})">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div><div style="font-size:14px;font-weight:500;color:var(--text)">${f.name}</div><div style="font-size:12px;color:var(--text3);margin-top:2px">Per serve (${f.serve}g) · ${f.cal} kcal</div></div>
+        <div class="badge badge-teal">${f.carbs}g carbs</div>
+      </div>
+    </div>`).join('');
+}
+
+let filteredFoods = [];
+function filterFoods(q) {
+  filteredFoods = q.length < 1 ? [] : FOODS_DB.filter(f=>f.name.toLowerCase().includes(q.toLowerCase()));
+  renderFoodSearch(filteredFoods);
+}
+
+function selectFood(i) {
+  const f = filteredFoods[i];
+  const p100 = v => ((v/f.serve)*100).toFixed(1);
+  const el = document.getElementById('food-search-results');
+  el.innerHTML = `
+    <div class="card" style="margin:0 0 10px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <div style="font-size:15px;font-weight:600;color:var(--text)">${f.name}</div>
+        <button class="btn btn-ghost btn-sm" onclick="filterFoods(document.getElementById('food-search-input').value)">Back</button>
+      </div>
+      <table class="nutr-table"><thead><tr><th>Nutrient</th><th>Per serve (${f.serve}g)</th><th>Per 100g</th></tr></thead>
+      <tbody>
+        <tr class="hl"><td>Carbohydrates</td><td>${f.carbs}g</td><td>${p100(f.carbs)}g</td></tr>
+        <tr><td>Energy</td><td>${f.cal} kcal</td><td>${p100(f.cal)} kcal</td></tr>
+        <tr><td>Protein</td><td>${f.prot}g</td><td>${p100(f.prot)}g</td></tr>
+        <tr><td>Fat</td><td>${f.fat}g</td><td>${p100(f.fat)}g</td></tr>
+      </tbody></table>
+      <button class="btn btn-primary" onclick="loadFoodToBolus(${f.carbs})">Use in bolus calc</button>
+    </div>`;
+}
+
+function loadFoodToBolus(carbs) {
+  document.getElementById('log-carbs').value = carbs;
+  calcDose();
+  openSheet('sheet-log');
+  showToast('Carbs loaded');
+}
+
+// ═══════════════════════════════════════════
+// TRENDS
+// ═══════════════════════════════════════════
+function setTrendRange(days) {
+  trendRange = days;
+  ['7','14','30'].forEach(d=>{ document.getElementById('tr-'+d).style.opacity = d==days?'1':'0.5'; });
+  document.getElementById('trend-range-lbl').textContent = `Last ${days} days`;
+  renderTrends();
+}
+
+function renderTrends() {
+  // Build real data from logged entries within the selected range
+  const now = new Date();
+  const cutoff = new Date(now);
+  cutoff.setDate(cutoff.getDate() - trendRange);
+  const cutStr = localDateStr(cutoff);
+
+  // BGL readings: from entries that have a bgl value
+  const bglReadings = entries
+    .filter(e => e.date >= cutStr && e.bgl != null)
+    .sort((a,b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
+
+  const bgls = bglReadings.map(e => parseFloat(e.bgl));
+  const hasBGL = bgls.length > 0;
+
+  // ── Stats ──
+  const avg = hasBGL ? bgls.reduce((a,b)=>a+b,0)/bgls.length : 0;
+  const inRange = hasBGL ? bgls.filter(b=>b>=3.9&&b<=10.0).length : 0;
+  const tir = hasBGL ? Math.round(inRange/bgls.length*100) : 0;
+  const hba1cVal = hasBGL ? parseFloat(((avg + 2.52) / 1.583).toFixed(1)) : 0;
+
+  document.getElementById('avg-bgl').textContent = hasBGL ? avg.toFixed(1) : '—';
+  document.getElementById('tir-pct').textContent = hasBGL ? tir+'%' : '—';
+  document.getElementById('hba1c-est').textContent = hasBGL ? hba1cVal.toFixed(1) : '—';
+
+  // ── TIR bar ──
+  if(hasBGL) {
+    const low = bgls.filter(b=>b<3.9).length/bgls.length*100;
+    const high = bgls.filter(b=>b>10.0).length/bgls.length*100;
+    document.getElementById('tir-row').innerHTML = `
+      <div class="tir-seg" style="flex:${low};background:var(--red)"></div>
+      <div class="tir-seg" style="flex:${tir};background:var(--teal)"></div>
+      <div class="tir-seg" style="flex:${high};background:var(--amber)"></div>`;
+    document.getElementById('tir-legend').innerHTML = `
+      <span style="font-size:11px;color:var(--teal)">▮ In range ${tir}%</span>
+      <span style="font-size:11px;color:var(--amber)">▮ High ${high.toFixed(0)}%</span>
+      <span style="font-size:11px;color:var(--red)">▮ Low ${low.toFixed(0)}%</span>`;
+  } else {
+    document.getElementById('tir-row').innerHTML = '<div class="tir-seg" style="flex:100;background:var(--surface2)"></div>';
+    document.getElementById('tir-legend').innerHTML = '<span style="font-size:11px;color:var(--text3)">Log BGL readings to see time-in-range</span>';
+  }
+
+  // ── SVG BGL chart ──
+  const w=380, h=160, pad=22, bglMin=2, bglMax=16;
+  const toY = v => h - pad - (v-bglMin)/(bglMax-bglMin)*(h-pad*2);
+  const ryTop = toY(S.bgHigh); const ryBot = toY(S.bgLow);
+  document.getElementById('range-band').setAttribute('y', ryTop);
+  document.getElementById('range-band').setAttribute('height', Math.max(0, ryBot - ryTop));
+  document.getElementById('target-line').setAttribute('y1', toY(S.target));
+  document.getElementById('target-line').setAttribute('y2', toY(S.target));
+
+  if(hasBGL) {
+    const pts = bglReadings.map((e,i)=>({
+      x: pad + (i/(bglReadings.length-1||1))*(w-pad*2),
+      y: toY(parseFloat(e.bgl)),
+      bgl: parseFloat(e.bgl)
+    }));
+    const linePath = pts.map((p,i)=>(i===0?`M${p.x.toFixed(1)},${p.y.toFixed(1)}`:`L${p.x.toFixed(1)},${p.y.toFixed(1)}`)).join(' ');
+    const areaPath = linePath + ` L${pts[pts.length-1].x},${h-pad} L${pts[0].x},${h-pad} Z`;
+    document.getElementById('trend-line-path').setAttribute('d', linePath);
+    document.getElementById('trend-area-path').setAttribute('d', areaPath);
+    document.getElementById('trend-dots').innerHTML = pts.map(p=>{
+      const cls = p.bgl < S.bgLow ? 'low' : p.bgl > S.bgHigh ? 'high' : '';
+      return `<circle class="data-dot ${cls}" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.5"/>`;
+    }).join('');
+  } else {
+    document.getElementById('trend-line-path').setAttribute('d', '');
+    document.getElementById('trend-area-path').setAttribute('d', '');
+    document.getElementById('trend-dots').innerHTML =
+      `<text x="190" y="88" text-anchor="middle" class="axis-label" style="font-size:12px">No BGL readings logged yet</text>`;
+  }
+
+  // ── Daily insulin bars (real data only) ──
+  const barsEl = document.getElementById('daily-bars');
+  // Get all days in range that have any entries
+  const dayMap = {};
+  entries.filter(e => e.date >= cutStr).forEach(e => {
+    if(!dayMap[e.date]) dayMap[e.date] = {ins:0, carbs:0};
+    dayMap[e.date].ins += (e.units||0);
+    dayMap[e.date].carbs += (e.carbs||0);
+  });
+  const dayKeys = Object.keys(dayMap).sort().slice(-7);
+
+  if(dayKeys.length === 0) {
+    barsEl.innerHTML = '<div style="font-size:13px;color:var(--text3);padding:8px 0">No entries logged yet — start logging to see daily insulin totals.</div>';
+  } else {
+    const maxIns = Math.max(...dayKeys.map(k=>dayMap[k].ins), 1);
+    barsEl.innerHTML = dayKeys.map(k=>{
+      const ins = dayMap[k].ins;
+      const lbl = new Date(k+'T12:00').toLocaleDateString('en-AU',{weekday:'short',day:'numeric'});
+      return `<div class="bar-row">
+        <div class="bar-lbl">${lbl}</div>
+        <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100,ins/maxIns*100).toFixed(0)}%;background:var(--teal)"></div></div>
+        <div class="bar-val">${ins.toFixed(1)}u</div>
+      </div>`;
+    }).join('');
+  }
+
+  // ── Estimator summary ──
+  recalcEstimator();
+
+  // ── HbA1c card ──
+  const hba1cBig = document.getElementById('hba1c-big');
+  if(hba1cBig) hba1cBig.textContent = hasBGL ? hba1cVal.toFixed(1) : '—';
+  const hba1cBar = document.getElementById('hba1c-bar');
+  if(hba1cBar) {
+    const pct = hasBGL ? Math.min(100, Math.max(0, (hba1cVal - 4) / 8 * 100)) : 0;
+    hba1cBar.style.width = pct+'%';
+    hba1cBar.style.background = hba1cVal <= 7 ? 'var(--teal)' : hba1cVal <= 8.5 ? 'var(--amber)' : 'var(--red)';
+  }
+  const hba1cNote = document.getElementById('hba1c-note');
+  if(hba1cNote) {
+    if(!hasBGL) {
+      hba1cNote.textContent = 'Log BGL readings to get an HbA1c estimate.';
+    } else {
+      const interp = hba1cVal <= 6 ? 'Excellent control.' : hba1cVal <= 7 ? 'Good — within typical target range.' : hba1cVal <= 8.5 ? 'Slightly above target — discuss with your team.' : 'Above target — review with your endocrinologist.';
+      hba1cNote.textContent = interp + ' Based on ' + bgls.length + ' reading' + (bgls.length!==1?'s':'') + ' over the last ' + trendRange + ' days. Get a lab test for a clinical reading.';
+    }
+  }
+
+  // ── Hypo events ──
+  renderHypoSummary();
+}
+
+// ═══════════════════════════════════════════
+// ICR ESTIMATOR
+// ═══════════════════════════════════════════
+function classifyEntry(e) {
+  const isf = S.isf, tgt = e.target||S.target;
+  const corrU = (e.pre - tgt) / isf;
+  const mealU = e.units - Math.max(0,corrU);
+  const effectiveICR = mealU > 0.5 ? e.carbs/mealU : e.carbs/e.units;
+  const postDelta = e.post - tgt;
+  if(Math.abs(postDelta) <= 1.2) return {outcome:'on', effectiveICR};
+  if(postDelta < -1.2) return {outcome:'toomuch', effectiveICR};
+  return {outcome:'toolittle', effectiveICR};
+}
+
+function recalcEstimator() {
+  if(!estEntries.length) {
+    const setEl = (id,v)=>{ const el=document.getElementById(id); if(el) el.textContent=v; };
+    setEl('rec-curr','1:'+S.icr); setEl('rec-sug','—');
+    setEl('conf-pct','0% · 0 readings'); setEl('t-rec-curr','1:'+S.icr);
+    setEl('t-rec-sug','—'); setEl('t-conf-pct','0% · 0 readings');
+    setEl('est-pattern','Add readings to see your outcome pattern.');
+    setEl('est-pattern-trend','No ICR data yet — add readings in the ICR tab.');
+    setEl('est-desc','Add at least 3 readings to get a recommendation.');
+    const barEl = document.getElementById('est-bars');
+    if(barEl) barEl.innerHTML = '<div style="font-size:13px;color:var(--text3);padding:8px 0">No readings logged yet.</div>';
+    renderEstEntries();
+    return;
+  }
+  let on=0, toomuch=0, toolittle=0, icrSum=0, icrCount=0;
+  estEntries.forEach(e=>{
+    const r = classifyEntry(e);
+    if(r.outcome==='on') on++;
+    else if(r.outcome==='toomuch') toomuch++;
+    else toolittle++;
+    if(r.effectiveICR>0&&r.effectiveICR<60){icrSum+=r.effectiveICR;icrCount++;}
+  });
+  const total = estEntries.length;
+  const effICR = icrCount ? Math.round(icrSum/icrCount) : S.icr;
+  const conf = Math.min(95, Math.round(35 + total*7 + (Math.max(toomuch,toolittle)/total)*18));
+
+  // Pattern text
+  let pattern='';
+  if(toomuch/total>=0.5) pattern='Pattern: insulin doses are consistently too high for carbs eaten. ICR denominator needs to increase (less insulin per gram).';
+  else if(toolittle/total>=0.5) pattern='Pattern: insulin doses are consistently too low. ICR denominator needs to decrease (more insulin per gram).';
+  else pattern='Pattern: mixed outcomes — good spread. More readings will sharpen the estimate.';
+
+  // Update estimator screen
+  const setEl = (id,v)=>{ const el=document.getElementById(id); if(el) el.textContent=v; };
+  const setW = (id,w)=>{ const el=document.getElementById(id); if(el) el.style.width=w; };
+
+  setEl('rec-curr','1:'+S.icr);
+  setEl('rec-sug', effICR!==S.icr ? '1:'+effICR : '1:'+S.icr+' ✓');
+  setW('conf-fill', conf+'%');
+  setEl('conf-pct', conf+'% · '+total+' readings');
+  setEl('est-pattern', pattern);
+  setEl('est-desc', `Based on ${total} reading${total!==1?'s':''}, your effective ICR from real outcomes is approximately 1:${effICR}. Your current setting is 1:${S.icr}.`);
+
+  // Trends screen summary
+  setEl('t-rec-curr','1:'+S.icr);
+  setEl('t-rec-sug','1:'+effICR);
+  setW('t-conf-fill',conf+'%');
+  setEl('t-conf-pct', conf+'% · '+total+' readings');
+  setEl('est-pattern-trend', pattern);
+
+  // Bars on estimator screen
+  const barEl = document.getElementById('est-bars');
+  if(barEl) barEl.innerHTML = [
+    {lbl:'On target',count:on,col:'var(--teal)'},
+    {lbl:'Too much',count:toomuch,col:'var(--amber)'},
+    {lbl:'Too little',count:toolittle,col:'var(--red)'},
+  ].map(b=>`<div class="bar-row"><div class="bar-lbl">${b.lbl}</div>
+    <div class="bar-track"><div class="bar-fill" style="width:${total?Math.round(b.count/total*100):0}%;background:${b.col}"></div></div>
+    <div class="bar-val">${b.count}/${total}</div></div>`).join('');
+
+  renderEstEntries();
+}
+
+function renderEstEntries() {
+  const el = document.getElementById('est-entries-list');
+  if(!el) return;
+  if(!estEntries.length) {
+    el.innerHTML = '<div style="padding:24px;text-align:center"><div style="font-size:24px;margin-bottom:8px">📊</div><div style="font-size:13px;color:var(--text3)">No readings yet. Add your pre/post BGL and dose data to get a carb ratio recommendation.</div></div>';
+    return;
+  }
+  const labels={on:'On target',toomuch:'Too much insulin',toolittle:'Too little insulin'};
+  const cls={on:'badge-teal',toomuch:'badge-amber',toolittle:'badge-red'};
+  el.innerHTML = estEntries.map(e=>{
+    const r = classifyEntry(e);
+    return `<div class="entry">
+      <div class="entry-left"><div class="entry-name">${e.carbs}g carbs · ${e.units}u given</div><div class="entry-meta">Pre: ${e.pre} → Post 2h: ${e.post} mmol/L · ${e.date}</div></div>
+      <div class="entry-right"><span class="badge ${cls[r.outcome]}">${labels[r.outcome]}</span></div>
+    </div>`;
+  }).join('');
+}
+
+function renderEstimator() {
+  recalcEstimator();
+  renderEstEntries();
+}
+
+function addEstReading() {
+  const carbs = parseFloat(document.getElementById('est-carbs').value);
+  const units = parseFloat(document.getElementById('est-units').value);
+  const pre = parseFloat(document.getElementById('est-pre').value);
+  const post = parseFloat(document.getElementById('est-post').value);
+  const target = parseFloat(document.getElementById('est-target-val').value)||S.target;
+  const date = document.getElementById('est-date').value;
+  if(!carbs||!units||!pre||!post) { showToast('Fill in all fields'); return; }
+  estEntries.push({carbs,units,pre,post,target,date});
+  try { localStorage.setItem('gl_est', JSON.stringify(estEntries)); } catch(e){}
+  closeSheet('sheet-est-entry');
+  recalcEstimator();
+  renderEstEntries();
+  showToast('Reading added');
+  ['est-carbs','est-units','est-pre','est-post','est-target-val'].forEach(id=>{ const el=document.getElementById(id); if(el)el.value=''; });
+}
+
+function applyICR() {
+  const el = document.getElementById('rec-sug');
+  const sug = parseInt((el?.textContent||'').replace('1:',''));
+  if(!sug||isNaN(sug)) { showToast('Not enough data yet'); return; }
+  if(confirm(`Apply suggested ICR of 1:${sug}? Discuss with your diabetes team before changing pump settings.`)) {
+    S.icr = sug;
+    document.getElementById('icr-slider').value = sug;
+    document.getElementById('icr-val').textContent = sug;
+    document.getElementById('log-icr').value = sug;
+    saveSettings(true);
+    showToast('ICR updated to 1:'+sug);
+  }
+}
+
+// ═══════════════════════════════════════════
+// SETTINGS
+// ═══════════════════════════════════════════
+function updateSetting(key, val) {
+  const v = parseFloat(val);
+  S[key] = v;
+  if(key==='icr'){ document.getElementById('icr-val').textContent=v; document.getElementById('log-icr').value=v; }
+  if(key==='isf'){ document.getElementById('isf-val').textContent=parseFloat(v).toFixed(1); document.getElementById('log-isf').value=v; }
+  if(key==='target'){ document.getElementById('target-val').textContent=parseFloat(v).toFixed(1); document.getElementById('log-target').value=v; }
+  if(key==='dia') document.getElementById('dia-val').textContent=parseFloat(v).toFixed(2);
+}
+
+function stepBasal(delta) {
+  S.basal = Math.max(0, parseFloat((S.basal+delta).toFixed(1)));
+  document.getElementById('basal-val').textContent = S.basal.toFixed(1);
+}
+
+function setInsulinPreset(val) {
+  const map = {fiasp:2.5,novorapid:4.0,humalog:4.0,apidra:3.5,lyumjev:3.0};
+  if(map[val]) { S.dia=map[val]; document.getElementById('dia-slider').value=map[val]; document.getElementById('dia-val').textContent=map[val].toFixed(2); }
+  const insulinSel = document.getElementById('insulin-type');
+  const name = insulinSel ? insulinSel.options[insulinSel.selectedIndex].text.split(' ')[0] : 'NovoRapid';
+  const iobLbl = document.getElementById('iob-mode-lbl');
+  if(iobLbl) iobLbl.textContent = (S.pumpMode ? '⬡ Pump · ' : '') + 'DIA: '+S.dia.toFixed(1)+'h ' + name;
+  const pni = document.getElementById('pump-insulin-name');
+  if(pni) pni.textContent = name;
+}
+
+function selectProfile(el, name) {
+  document.querySelectorAll('.profile-chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  showToast('Profile: '+name);
+}
+
+function addProfile() {
+  const name = prompt('Profile name (e.g. Exercise, Sick day):');
+  if(name&&name.trim()) {
+    const bar = document.getElementById('profile-bar');
+    const chip = document.createElement('div');
+    chip.className='profile-chip';
+    chip.innerHTML=`<div class="profile-dot"></div>${name.trim()}`;
+    chip.onclick=function(){ selectProfile(this,name.trim()); };
+    bar.insertBefore(chip, bar.lastElementChild);
+    selectProfile(chip, name.trim());
+  }
+}
+
+function saveSettings(silent=false) {
+  S.bgLow = parseFloat(document.getElementById('bg-low').value)||3.9;
+  S.bgHigh = parseFloat(document.getElementById('bg-high').value)||10.0;
+  S.pumpRate = parseFloat(document.getElementById('pump-basal-rate').value)||0;
+  S.pumpBrand = document.getElementById('pump-brand').value||'';
+  try { localStorage.setItem('gl_settings', JSON.stringify(S)); } catch(e){}
+  if(!silent) showToast('Settings saved');
+}
+
+function togglePumpMode(enabled) {
+  S.pumpMode = enabled;
+  document.getElementById('pump-active-banner').style.display = enabled ? 'block' : 'none';
+  document.getElementById('pump-fields').style.display = enabled ? 'block' : 'none';
+  document.getElementById('injector-fields').style.display = enabled ? 'none' : 'block';
+  // Update pump insulin name display
+  const insulinSel = document.getElementById('insulin-type');
+  const insulinName = insulinSel ? insulinSel.options[insulinSel.selectedIndex].text.split(' ')[0] : 'NovoRapid';
+  document.getElementById('pump-insulin-name').textContent = insulinName;
+  // Update basal note chip in log sheet
+  const basalChip = document.querySelector('.type-chips .chip[onclick*="basal-note"]');
+  if(basalChip) basalChip.style.display = enabled ? 'none' : 'inline-flex';
+  // Hide daily basal reminder toggle when pump mode on
+  const basalReminderRow = document.getElementById('basal-reminder-row');
+  if(basalReminderRow) basalReminderRow.style.display = enabled ? 'none' : 'flex';
+  // Update pump rate total
+  updatePumpTotal();
+  saveSettings(true);
+  showToast(enabled ? 'Pump mode enabled' : 'Pump mode disabled');
+}
+
+function updatePumpTotal() {
+  const rate = parseFloat(document.getElementById('pump-basal-rate').value)||0;
+  document.getElementById('pump-basal-total').value = (rate * 24).toFixed(1);
+}
+
+// Wire up pump rate input
+document.addEventListener('DOMContentLoaded', ()=>{
+  const pr = document.getElementById('pump-basal-rate');
+  if(pr) pr.addEventListener('input', updatePumpTotal);
+});
+
+// Clear functions
+function updateDataCounts() {
+  const lbl = document.getElementById('log-count-lbl');
+  if(lbl) lbl.textContent = entries.length + ' total entries' + (entries.length ? ' · oldest: '+(entries[0]?.date||'') : '');
+  const elbl = document.getElementById('est-count-lbl');
+  if(elbl) elbl.textContent = estEntries.length + ' ICR readings';
+}
+
+function clearTodayLogs() {
+  const today = localDateStr();
+  const todayCount = entries.filter(e=>e.date===today).length;
+  if(!todayCount) { showToast('No entries for today'); return; }
+  if(!confirm('Delete all '+todayCount+' entries for today?')) return;
+  entries = entries.filter(e=>e.date!==today);
+  try { localStorage.setItem('gl_entries', JSON.stringify(entries)); } catch(err){}
+  // Remove from DOM
+  const list = document.getElementById('log-list');
+  list.querySelectorAll('.entry:not([data-demo])').forEach(el=>el.remove());
+  updateDailySummary();
+  updateDataCounts();
+  showToast("Today's entries cleared");
+}
+
+function confirmClearAll() {
+  if(!entries.length) { showToast('No entries to clear'); return; }
+  if(!confirm('Delete ALL '+entries.length+' log entries? This cannot be undone.')) return;
+  if(!confirm('Are you sure? All history will be permanently deleted.')) return;
+  entries = [];
+  try { localStorage.setItem('gl_entries', JSON.stringify(entries)); } catch(err){}
+  const list = document.getElementById('log-list');
+  list.querySelectorAll('.entry:not([data-demo])').forEach(el=>el.remove());
+  updateDailySummary();
+  updateDataCounts();
+  showToast('All history cleared');
+}
+
+function confirmClearEst() {
+  if(!estEntries.length) { showToast('No estimator data to clear'); return; }
+  if(!confirm('Delete all '+estEntries.length+' ICR readings? This cannot be undone.')) return;
+  estEntries = [];
+  try { localStorage.setItem('gl_est', JSON.stringify(estEntries)); } catch(err){}
+  recalcEstimator();
+  renderEstEntries();
+  updateDataCounts();
+  showToast('Estimator data cleared');
+}
+
+// ═══════════════════════════════════════════
+// EXPORT
+// ═══════════════════════════════════════════
+function exportCSV() {
+  const from = document.getElementById('exp-from').value;
+  const to = document.getElementById('exp-to').value;
+  const rows = [['Date','Time','Type','BGL (mmol/L)','Carbs (g)','Units Given','Insulin','Notes']];
+  if(!entries.length) { showToast('No entries to export'); return; }
+  const src = entries;
+  src.filter(e=>(!from||e.date>=from)&&(!to||e.date<=to))
+     .forEach(e=>rows.push([e.date,e.time,e.type||'',e.bgl||'',e.carbs||0,e.units||0,e.insulin||'',e.notes||'']));
+  const csv = rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');
+  const blob = new Blob([csv],{type:'text/csv;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href=url; a.download=`GlucoLog_${from}_${to}.csv`; a.click();
+  URL.revokeObjectURL(url);
+  showToast('CSV exported');
+}
+
+function exportPDF() {
+  const w = window.open('','_blank');
+  const from = document.getElementById('exp-from').value;
+  const to = document.getElementById('exp-to').value;
+  if(!entries.length) { w.close(); showToast('No entries to export'); return; }
+  const src = entries;
+  const rows = src.filter(e=>(!from||e.date>=from)&&(!to||e.date<=to));
+  w.document.write(`<!DOCTYPE html><html><head><title>GlucoLog Report</title>
+  <style>body{font-family:sans-serif;max-width:800px;margin:40px auto;color:#222}h1{color:#00b891}table{width:100%;border-collapse:collapse;margin-top:20px}th{background:#00b891;color:white;padding:8px 12px;text-align:left}td{padding:8px 12px;border-bottom:1px solid #eee}tr:nth-child(even){background:#f9f9f9}.meta{color:#666;font-size:13px;margin-top:4px}</style>
+  </head><body>
+  <h1>GlucoLog — Diabetes Log Report</h1>
+  <p class="meta">Period: ${from} to ${to} &nbsp;|&nbsp; Generated: ${new Date().toLocaleDateString('en-AU')} &nbsp;|&nbsp; ICR: 1:${S.icr} &nbsp;|&nbsp; ISF: ${S.isf} mmol/L/u &nbsp;|&nbsp; Target: ${S.target} mmol/L</p>
+  <table><thead><tr><th>Date</th><th>Time</th><th>Type</th><th>BGL</th><th>Carbs</th><th>Units</th><th>Insulin</th></tr></thead>
+  <tbody>${rows.map(e=>`<tr><td>${e.date}</td><td>${e.time}</td><td>${e.type||''}</td><td>${e.bgl||''}</td><td>${e.carbs||0}g</td><td>${e.units||0}u</td><td>${e.insulin||''}</td></tr>`).join('')}</tbody></table>
+  </body></html>`);
+  w.document.close(); w.print();
+}
+
+// ═══════════════════════════════════════════
+// HYPO / HYPER EVENTS
+// ═══════════════════════════════════════════
+let currentHypoChip = 'hypo-mild';
+function setHypoChip(el, type) {
+  document.querySelectorAll('#hypo-type-chips .chip').forEach(c=>c.classList.remove('on'));
+  el.classList.add('on');
+  currentHypoChip = type;
+}
+
+function saveHypoEvent() {
+  const symptoms = [...document.querySelectorAll('#symptom-chips .chip.on')].map(c=>c.textContent.trim());
+  const event = {
+    id: Date.now(),
+    type: currentHypoChip,
+    date: document.getElementById('hypo-date').value,
+    time: document.getElementById('hypo-time').value,
+    bgl: parseFloat(document.getElementById('hypo-bgl').value)||null,
+    severity: parseInt(document.getElementById('hypo-severity').value)||2,
+    symptoms: symptoms,
+    rescue: parseFloat(document.getElementById('hypo-rescue').value)||0,
+    notes: document.getElementById('hypo-notes').value,
+  };
+  hypoEvents.push(event);
+  try { localStorage.setItem('gl_hypo', JSON.stringify(hypoEvents)); } catch(err){}
+  closeSheet('sheet-hypo');
+  renderHypoSummary();
+  showToast('Event logged');
+  // Reset
+  document.getElementById('hypo-bgl').value = '';
+  document.getElementById('hypo-rescue').value = '';
+  document.getElementById('hypo-notes').value = '';
+  document.getElementById('hypo-severity').value = 2;
+  document.getElementById('hypo-sev-lbl').textContent = '2';
+  document.querySelectorAll('#symptom-chips .chip').forEach(c=>c.classList.remove('on'));
+}
+
+function renderHypoSummary() {
+  const cutoff = new Date(); cutoff.setDate(cutoff.getDate()-trendRange);
+  const cutStr = localDateStr(cutoff);
+  const recent = hypoEvents.filter(e=>e.date>=cutStr);
+  const hypos = recent.filter(e=>e.type.startsWith('hypo'));
+  const hypers = recent.filter(e=>e.type==='hyper');
+  const rescues = recent.filter(e=>e.rescue>0);
+  const avgRescue = rescues.length ? Math.round(rescues.reduce((a,e)=>a+e.rescue,0)/rescues.length) : 0;
+  const setEl = (id,v)=>{ const el=document.getElementById(id); if(el) el.textContent=v; };
+  setEl('h-hypo-count', hypos.length);
+  setEl('h-hyper-count', hypers.length);
+  setEl('h-rescue-avg', avgRescue||'—');
+  const listEl = document.getElementById('hypo-event-list');
+  if(listEl) {
+    if(!recent.length) { listEl.textContent='No hypo/hyper events in this period.'; return; }
+    const typeLabel = {
+      'hypo-mild':'⚡ Hypo (mild)',
+      'hypo-severe':'🚨 Hypo (severe)',
+      'hyper':'⬆ Hyper'
+    };
+    const typeCol = {'hypo-mild':'var(--red)','hypo-severe':'var(--red)','hyper':'var(--amber)'};
+    listEl.innerHTML = recent.slice(-5).reverse().map(e=>`
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--border)">
+        <div>
+          <div style="font-size:13px;font-weight:500;color:${typeCol[e.type]||'var(--text)'}">${typeLabel[e.type]||e.type}</div>
+          <div style="font-size:11px;color:var(--text3);margin-top:2px">${e.date} ${e.time} · BGL ${e.bgl||'—'} · Severity ${e.severity}/5${e.rescue?' · '+e.rescue+'g rescue':''}</div>
+          ${e.symptoms&&e.symptoms.length?'<div style="font-size:11px;color:var(--text3);margin-top:2px">'+e.symptoms.join(', ')+'</div>':''}
+        </div>
+              <button class="delete-entry-btn" style="margin-top:5px" data-eid="${e.id}" data-ekind="${e._kind}" onclick="histDeleteItem(this)" title="Delete">&#10005;</button>
+      </div>`).join('');
+  }
+}
+
+function deleteHypoEvent(id, rowEl) {
+  if(!confirm('Delete this event?')) return;
+  hypoEvents = hypoEvents.filter(e=>e.id!==id);
+  try { localStorage.setItem('gl_hypo', JSON.stringify(hypoEvents)); } catch(err){}
+  renderHypoSummary();
+  renderHistory();
+  showToast('Event deleted');
+}
+
+function histDeleteItem(btn) {
+  const id = btn.dataset.eid;
+  const kind = btn.dataset.ekind;
+  if(kind === 'hypo') {
+    if(!confirm('Delete this event?')) return;
+    hypoEvents = hypoEvents.filter(e=>String(e.id)!==String(id));
+    try { localStorage.setItem('gl_hypo', JSON.stringify(hypoEvents)); } catch(err){}
+    renderHypoSummary();
+  } else {
+    if(!confirm('Delete this entry?')) return;
+    entries = entries.filter(e=>String(e.id)!==String(id));
+    try { localStorage.setItem('gl_entries', JSON.stringify(entries)); } catch(err){}
+    updateDailySummary();
+    updateDataCounts();
+  }
+  renderHistory();
+  showToast('Deleted');
+}
+
+// ═══════════════════════════════════════════
+// HISTORY
+// ═══════════════════════════════════════════
+function setHistFilter(f, el) {
+  histFilter = f;
+  document.querySelectorAll('#hist-filter-pills .pill-opt').forEach(o=>o.classList.remove('active'));
+  el.classList.add('active');
+  renderHistory();
+}
+
+function renderHistory() {
+  const from = document.getElementById('hist-from')?.value||'';
+  const to = document.getElementById('hist-to')?.value||'';
+
+  // Combine log entries + hypo events
+  let allItems = [
+    ...entries.map(e=>({...e, _kind:'log'})),
+    ...hypoEvents.map(e=>({...e, _kind:'hypo'})),
+  ].filter(e=>(!from||e.date>=from)&&(!to||e.date<=to));
+
+  // Apply filter
+  if(histFilter==='meal') allItems = allItems.filter(e=>e.type==='meal');
+  else if(histFilter==='correction') allItems = allItems.filter(e=>e.type==='correction');
+  else if(histFilter==='bgl') allItems = allItems.filter(e=>e.type==='bgl'||e.bgl);
+  else if(histFilter==='hypo') allItems = allItems.filter(e=>e._kind==='hypo');
+
+  // Sort descending
+  allItems.sort((a,b)=>b.date.localeCompare(a.date)||(b.time||'').localeCompare(a.time||''));
+
+  // Summary stats
+  const bgls2 = allItems.filter(e=>e.bgl).map(e=>e.bgl);
+  const avgBgl2 = bgls2.length ? (bgls2.reduce((a,b)=>a+b,0)/bgls2.length).toFixed(1) : '—';
+  const totalIns = entries.filter(e=>(!from||e.date>=from)&&(!to||e.date<=to));
+  const days2 = new Set(totalIns.map(e=>e.date)).size||1;
+  const avgIns = totalIns.length ? (totalIns.reduce((a,e)=>a+(e.units||0),0)/days2).toFixed(1) : '—';
+  document.getElementById('h-count').textContent = allItems.length;
+  document.getElementById('h-avg').textContent = avgBgl2;
+  document.getElementById('h-ins').textContent = avgIns;
+  document.getElementById('hist-subtitle').textContent = allItems.length + ' entries · '+from+' – '+to;
+
+  const listEl = document.getElementById('hist-list');
+  const emptyEl = document.getElementById('hist-empty');
+  if(!allItems.length) { listEl.innerHTML=''; emptyEl.style.display='block'; return; }
+  emptyEl.style.display='none';
+
+  // Group by date
+  const byDate = {};
+  allItems.forEach(e=>{ if(!byDate[e.date]) byDate[e.date]=[]; byDate[e.date].push(e); });
+
+  const typeLabels = {meal:'Meal bolus',correction:'Correction',bgl:'BGL reading','basal-note':'Basal note','hypo-mild':'Hypo (mild)','hypo-severe':'Hypo (severe)',hyper:'Hyper'};
+  const typeColors = {correction:'var(--amber)','hypo-mild':'var(--red)','hypo-severe':'var(--red)',hyper:'var(--amber)'};
+
+  listEl.innerHTML = Object.keys(byDate).map(date=>{
+    const dayItems = byDate[date];
+    const dayBgls = dayItems.filter(e=>e.bgl).map(e=>e.bgl);
+    const dayAvg = dayBgls.length ? ' · avg '+( dayBgls.reduce((a,b)=>a+b,0)/dayBgls.length).toFixed(1)+' mmol/L' : '';
+    const formatted = new Date(date+'T12:00').toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short'});
+    return `<div style="margin-bottom:12px">
+      <div style="font-size:11px;font-weight:500;color:var(--text3);text-transform:uppercase;letter-spacing:0.06em;padding:0 0 6px">${formatted}${dayAvg}</div>
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--r)">
+        ${dayItems.map(e=>{
+          const col = typeColors[e.type]||'var(--text)';
+          const label = typeLabels[e.type]||e.type;
+          const tagHtml = e.tags&&e.tags.length ? '<div style="margin-top:3px;display:flex;flex-wrap:wrap;gap:3px">'+e.tags.map(t=>`<span style="font-size:10px;background:var(--teal-dim);color:var(--teal);padding:2px 6px;border-radius:10px">${t}</span>`).join('')+'</div>' : '';
+          const hypoExtra = e._kind==='hypo' ? (e.symptoms&&e.symptoms.length?'<div style="font-size:11px;color:var(--text3);margin-top:2px">'+e.symptoms.join(', ')+'</div>':'') : '';
+          const valStr = e._kind==='hypo' ? (e.bgl?e.bgl+' mmol/L':'Sev '+e.severity+'/5') : (e.units?e.units+'u':'—');
+          return `<div style="display:flex;justify-content:space-between;align-items:flex-start;padding:11px 14px;border-bottom:1px solid var(--border)">
+            <div style="flex:1;min-width:0">
+              <div style="font-size:13px;font-weight:500;color:${col}">${label}</div>
+              <div style="font-size:11px;color:var(--text3);margin-top:2px">${e.time||''} ${e.bgl&&e._kind==='log'?'· BGL '+e.bgl+' mmol/L':''} ${e.carbs?'· '+e.carbs+'g carbs':''} ${e.insulin?'· '+e.insulin:''}</div>
+              ${tagHtml}${hypoExtra}
+              ${e.notes?'<div style="font-size:11px;color:var(--text3);margin-top:2px;font-style:italic">'+e.notes+'</div>':''}
+            </div>
+            <div style="text-align:right;flex-shrink:0;margin-left:10px">
+              <div style="font-size:15px;font-weight:600;color:${col};font-family:var(--mono)">${valStr}</div>
+              <button class="delete-entry-btn" style="margin-top:5px" data-eid="${e.id}" data-ekind="${e._kind}" onclick="histDeleteItem(this)" title="Delete">&#10005;</button>
+            </div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════════
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'show';
+  setTimeout(()=>t.className='', 2500);
+}
+
+// Register service worker
+if('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+
+init();
+</script>
+</body>
+</html>
